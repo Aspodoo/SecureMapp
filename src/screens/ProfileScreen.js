@@ -3,15 +3,18 @@ import {
   StyleSheet,
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   ScrollView,
   Switch,
 } from 'react-native';
-import { Feather, MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { Feather, MaterialIcons, Ionicons, FontAwesome } from '@expo/vector-icons';
 
 export default function ProfileScreen({ onBack, onNavigateTab }) {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authMode, setAuthMode] = useState('login'); 
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState(false);
 
@@ -37,134 +40,262 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
         </View>
       </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* --- LÓGICA CONDICIONAL: AUTENTICACIÓN vs PERFIL --- */}
+      {!isLoggedIn ? (
         
-        {/* --- SECCIÓN SUPERIOR (Diseño exacto del Wireframe) --- */}
-        <View style={styles.topSection}>
-          {/* Avatar Circular con botón de edición */}
-          <View style={styles.avatarWrapper}>
-            <View style={styles.avatarCircle}>
-              <Feather name="user" size={64} color="#1E2634" />
+        authMode === 'login' ? (
+          // --- VISTA 1.A: FORMULARIO DE INICIO DE SESIÓN ---
+          <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
+            <View style={styles.authLogoContainer}>
+              <MaterialIcons name="security" size={72} color="#0095FF" style={{ marginBottom: 8 }} />
+              <Text style={styles.authLogoText}>
+                securem<Text style={styles.redDot}>a</Text>pp
+              </Text>
             </View>
-            <TouchableOpacity style={styles.editBadge}>
-              <Feather name="edit-2" size={14} color="#CBD5E1" />
+
+            <Text style={styles.inputLabel}>Correo Electrónico</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="usuario@ejemplo.com"
+              placeholderTextColor="#64748B"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+
+            <Text style={styles.inputLabel}>Contraseña</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="••••••••"
+              placeholderTextColor="#64748B"
+              secureTextEntry={true}
+            />
+
+            <TouchableOpacity style={styles.authButton} onPress={() => setIsLoggedIn(true)}>
+              <Text style={styles.authButtonText}>Iniciar Sesión</Text>
             </TouchableOpacity>
+
+            <Text style={styles.dividerText}>______ o continúa con ______</Text>
+
+            <View style={styles.socialRow}>
+              <TouchableOpacity style={[styles.socialBtn, styles.socialBtnGoogle]}>
+                <FontAwesome name="google" size={14} color="#EA4335" style={styles.socialIcon} />
+                <Text style={[styles.socialTextBase, styles.socialTextGoogle]}>Google</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.socialBtn, styles.socialBtnFb]}>
+                <FontAwesome name="facebook" size={14} color="#FFFFFF" style={styles.socialIcon} />
+                <Text style={[styles.socialTextBase, styles.socialTextFb]}>Facebook</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.socialBtn, styles.socialBtnApple]}>
+                <FontAwesome name="apple" size={14} color="#FFFFFF" style={styles.socialIcon} />
+                <Text style={[styles.socialTextBase, styles.socialTextApple]}>Apple</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.toggleAuthContainer}>
+              <Text style={styles.toggleAuthPrompt}>¿No tienes cuenta?</Text>
+              <TouchableOpacity onPress={() => setAuthMode('register')}>
+                <Text style={styles.toggleAuthLink}>Registrarse</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        ) : (
+          // --- VISTA 1.B: FORMULARIO DE REGISTRO ---
+          <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
+            <View style={styles.authLogoContainer}>
+              <MaterialIcons name="person-add-alt-1" size={56} color="#0095FF" style={{ marginBottom: 12 }} />
+              <Text style={[styles.authLogoText, { fontSize: 24 }]}>
+                crear <Text style={styles.redDot}>cuenta</Text>
+              </Text>
+            </View>
+
+            <Text style={styles.inputLabel}>Nombre Completo</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="Ej. Juan Pérez"
+              placeholderTextColor="#64748B"
+            />
+
+            <Text style={styles.inputLabel}>Nombre de Usuario</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="Ej. juanperez99"
+              placeholderTextColor="#64748B"
+              autoCapitalize="none"
+            />
+
+            <Text style={styles.inputLabel}>Correo Electrónico</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="usuario@ejemplo.com"
+              placeholderTextColor="#64748B"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+
+            <Text style={styles.inputLabel}>Contraseña</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="Mínimo 8 caracteres"
+              placeholderTextColor="#64748B"
+              secureTextEntry={true}
+            />
+
+            <Text style={styles.inputLabel}>Confirmar Contraseña</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="Repite tu contraseña"
+              placeholderTextColor="#64748B"
+              secureTextEntry={true}
+            />
+
+            <TouchableOpacity style={styles.authButton} onPress={() => setIsLoggedIn(true)}>
+              <Text style={styles.authButtonText}>Registrarme</Text>
+            </TouchableOpacity>
+
+            <View style={[styles.toggleAuthContainer, { marginTop: 32 }]}>
+              <Text style={styles.toggleAuthPrompt}>¿Ya tienes cuenta?</Text>
+              <TouchableOpacity onPress={() => setAuthMode('login')}>
+                <Text style={styles.toggleAuthLink}>Iniciar Sesión</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        )
+      ) : (
+        // --- VISTA 2: PERFIL DEL USUARIO ---
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.topSection}>
+            <View style={styles.avatarWrapper}>
+              <View style={styles.avatarCircle}>
+                <Feather name="user" size={64} color="#1E2634" />
+              </View>
+              <TouchableOpacity style={styles.editBadge}>
+                <Feather name="edit-2" size={14} color="#CBD5E1" />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity style={styles.settingsPill} onPress={() => onNavigateTab('settings')}>
+              <Feather name="settings" size={20} color="#1E2634" />
+              <Text style={styles.settingsText}>Ajustes</Text>
+            </TouchableOpacity>
+
+            <View style={styles.themePill}>
+              <Feather name="sun" size={22} color={isDarkMode ? '#64748B' : '#F59E0B'} />
+              <TouchableOpacity
+                style={[styles.switchTrack, { backgroundColor: isDarkMode ? '#6D5BB6' : '#94A3B8' }]}
+                onPress={() => setIsDarkMode(!isDarkMode)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.switchThumb, isDarkMode ? styles.thumbRight : styles.thumbLeft]} />
+              </TouchableOpacity>
+              <Feather name="moon" size={22} color={isDarkMode ? '#CBD5E1' : '#64748B'} />
+            </View>
           </View>
 
-          {/* Botón Píldora: Ajustes */}
-          <TouchableOpacity style={styles.settingsPill}>
-            <Feather name="settings" size={20} color="#1E2634" />
-            <Text style={styles.settingsText}>Ajustes</Text>
+          <View style={styles.securitySection}>
+            <Text style={styles.sectionTitle}>Mi Impacto Ciudadano</Text>
+            
+            <View style={styles.statsCard}>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>12</Text>
+                <Text style={styles.statLabel}>Reportes</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Ionicons name="shield-checkmark" size={28} color="#22C55E" />
+                <Text style={[styles.statLabel, { marginTop: 4 }]}>Confiable</Text>
+              </View>
+              <View style={styles.statDivider} />
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>4</Text>
+                <Text style={styles.statLabel}>Rutas Seguras</Text>
+              </View>
+            </View>
+
+            <Text style={styles.sectionTitle}>Centro de Seguridad</Text>
+
+            <View style={styles.optionsMenu}>
+              
+              <View style={styles.menuRow}>
+                <View style={styles.menuIconText}>
+                  <View style={[styles.iconBox, { backgroundColor: 'rgba(0, 149, 255, 0.15)' }]}>
+                    <Feather name="eye-off" size={18} color="#0095FF" />
+                  </View>
+                  <View>
+                    <Text style={styles.menuTitle}>Modo Anónimo</Text>
+                    <Text style={styles.menuSub}>Ocultar mi nombre en reportes</Text>
+                  </View>
+                </View>
+                <Switch
+                  value={isAnonymous}
+                  onValueChange={setIsAnonymous}
+                  trackColor={{ false: '#334155', true: '#0095FF' }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <View style={styles.menuDivider} />
+
+              <TouchableOpacity 
+                style={styles.menuRow}
+                onPress={() => onNavigateTab('sos_contacts')}
+              >
+                <View style={styles.menuIconText}>
+                  <View style={[styles.iconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
+                    <Feather name="phone-call" size={18} color="#EF4444" />
+                  </View>
+                  <View>
+                    <Text style={styles.menuTitle}>Contactos SOS</Text>
+                    <Text style={styles.menuSub}>Avisar en caso de emergencia</Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={20} color="#64748B" />
+              </TouchableOpacity>
+
+              <View style={styles.menuDivider} />
+
+              <TouchableOpacity 
+                style={styles.menuRow} 
+                onPress={() => onNavigateTab('medical_info')}
+              >
+                <View style={styles.menuIconText}>
+                  <View style={[styles.iconBox, { backgroundColor: 'rgba(34, 197, 94, 0.15)' }]}>
+                    <Feather name="heart" size={18} color="#22C55E" />
+                  </View>
+                  <View>
+                    <Text style={styles.menuTitle}>Información Médica</Text>
+                    <Text style={styles.menuSub}>Datos vitales para rescatistas</Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={20} color="#64748B" />
+              </TouchableOpacity>
+
+            </View>
+          </View>
+          
+          <TouchableOpacity 
+            style={[styles.authButton, { marginHorizontal: 20, marginTop: 32, backgroundColor: '#1E293B' }]} 
+            onPress={() => setIsLoggedIn(false)}
+          >
+            <Text style={styles.authButtonText}>Cerrar Sesión</Text>
           </TouchableOpacity>
 
-          {/* Interruptor Modo Claro / Modo Oscuro */}
-          <View style={styles.themePill}>
-            <Feather name="sun" size={22} color={isDarkMode ? '#64748B' : '#F59E0B'} />
-            <TouchableOpacity
-              style={[styles.switchTrack, { backgroundColor: isDarkMode ? '#6D5BB6' : '#94A3B8' }]}
-              onPress={() => setIsDarkMode(!isDarkMode)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.switchThumb, isDarkMode ? styles.thumbRight : styles.thumbLeft]} />
-            </TouchableOpacity>
-            <Feather name="moon" size={22} color={isDarkMode ? '#CBD5E1' : '#64748B'} />
-          </View>
-        </View>
-
-        {/* --- NUEVAS FUNCIONES DE SEGURIDAD SECUREMAPP --- */}
-        <View style={styles.securitySection}>
-          <Text style={styles.sectionTitle}>Mi Impacto Ciudadano</Text>
-          
-          <View style={styles.statsCard}>
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>0</Text>
-              <Text style={styles.statLabel}>Reportes</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Ionicons name="shield-checkmark" size={28} color="#22C55E" />
-              <Text style={[styles.statLabel, { marginTop: 4 }]}>Confiable</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>0</Text>
-              <Text style={styles.statLabel}>Rutas Seguras</Text>
-            </View>
-          </View>
-
-          <Text style={styles.sectionTitle}>Centro de Seguridad</Text>
-
-          <View style={styles.optionsMenu}>
-            {/* Opción 1: Reporte Anónimo */}
-            <View style={styles.menuRow}>
-              <View style={styles.menuIconText}>
-                <View style={[styles.iconBox, { backgroundColor: 'rgba(0, 149, 255, 0.15)' }]}>
-                  <Feather name="eye-off" size={18} color="#0095FF" />
-                </View>
-                <View>
-                  <Text style={styles.menuTitle}>Modo Anónimo</Text>
-                  <Text style={styles.menuSub}>Ocultar mi nombre en reportes</Text>
-                </View>
-              </View>
-              <Switch
-                value={isAnonymous}
-                onValueChange={setIsAnonymous}
-                trackColor={{ false: '#334155', true: '#0095FF' }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <View style={styles.menuDivider} />
-
-            {/* Opción 2: Contactos SOS */}
-            <TouchableOpacity style={styles.menuRow}>
-              <View style={styles.menuIconText}>
-                <View style={[styles.iconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-                  <Feather name="phone-call" size={18} color="#EF4444" />
-                </View>
-                <View>
-                  <Text style={styles.menuTitle}>Contactos SOS</Text>
-                  <Text style={styles.menuSub}>Avisar en caso de emergencia</Text>
-                </View>
-              </View>
-              <Feather name="chevron-right" size={20} color="#64748B" />
-            </TouchableOpacity>
-
-            <View style={styles.menuDivider} />
-
-            {/* Opción 3: Ficha Médica */}
-            <TouchableOpacity style={styles.menuRow}>
-              <View style={styles.menuIconText}>
-                <View style={[styles.iconBox, { backgroundColor: 'rgba(34, 197, 94, 0.15)' }]}>
-                  <Feather name="heart" size={18} color="#22C55E" />
-                </View>
-                <View>
-                  <Text style={styles.menuTitle}>Información Médica</Text>
-                  <Text style={styles.menuSub}>Datos vitales para rescatistas</Text>
-                </View>
-              </View>
-              <Feather name="chevron-right" size={20} color="#64748B" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={{ height: 100 }} /> {/* Espacio para la barra inferior */}
-      </ScrollView>
+          <View style={{ height: 100 }} /> 
+        </ScrollView>
+      )}
 
       {/* --- BARRA INFERIOR --- */}
       <View style={styles.bottomBarContainer}>
         <View style={styles.bottomBar}>
-          {/* Pestaña 1: Mapa */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('map')}>
             <Feather name="map" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Pestaña 2: Alertas */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('alerts')}>
             <Feather name="alert-triangle" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Pestaña 3: IA Aegis */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('chat')}>
             <View style={styles.aiIconWrapper}>
               <Ionicons name="chatbubble-outline" size={24} color="#FFFFFF" />
@@ -172,7 +303,6 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
             </View>
           </TouchableOpacity>
 
-          {/* Pestaña 4: Perfil (Activo) */}
           <TouchableOpacity style={[styles.tabButton, styles.activeTabButton]}>
             <Feather name="user" size={22} color="#0B0F17" />
           </TouchableOpacity>
@@ -373,6 +503,103 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#1E293B',
     marginLeft: 48,
+  },
+  authScroll: {
+    paddingHorizontal: 32,
+    paddingTop: 40,
+    paddingBottom: 120,
+  },
+  authLogoContainer: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  authLogoText: {
+    color: '#FFFFFF',
+    fontSize: 32,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  inputLabel: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    marginBottom: 8,
+  },
+  authInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: '#FFFFFF',
+    fontSize: 14,
+    marginBottom: 24,
+    outlineStyle: 'none',
+  },
+  authButton: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 8,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: 24,
+    marginTop: 8,
+  },
+  authButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  dividerText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 48,
+    gap: 12,
+  },
+  socialBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 16,
+    flex: 1,
+  },
+  socialBtnGoogle: {
+    backgroundColor: '#FFFFFF',
+  },
+  socialBtnFb: {
+    backgroundColor: '#1877F2',
+  },
+  socialBtnApple: {
+    backgroundColor: '#000000',
+  },
+  socialIcon: {
+    marginRight: 6,
+  },
+  socialTextBase: {
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  socialTextGoogle: { color: '#000000' },
+  socialTextFb: { color: '#FFFFFF' },
+  socialTextApple: { color: '#FFFFFF' },
+  toggleAuthContainer: {
+    alignItems: 'center',
+  },
+  toggleAuthPrompt: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  toggleAuthLink: {
+    color: '#0055FF',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
   bottomBarContainer: {
     position: 'absolute',

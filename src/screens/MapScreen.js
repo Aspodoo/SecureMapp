@@ -8,9 +8,8 @@ import {
   SafeAreaView,
   StatusBar,
   Platform,
-  ScrollView,
 } from 'react-native';
-import { Ionicons, Feather, MaterialIcons, FontAwesome } from '@expo/vector-icons';
+import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
 
 let MapView, Marker, PROVIDER_DEFAULT;
 if (Platform.OS !== 'web') {
@@ -28,8 +27,18 @@ const BOGOTA_CENTER = {
 };
 
 export default function MapScreen({ onNavigateTab }) {
-  const [activeTab, setActiveTab] = useState('map');
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false); // Estado para abrir/cerrar el Login
+  const [showFilters, setShowFilters] = useState(false);
+  // Cambiamos a un arreglo para permitir selección múltiple
+  const [selectedFilters, setSelectedFilters] = useState(['CAI']); 
+
+  // Función para agregar o quitar filtros del arreglo
+  const toggleFilter = (filter) => {
+    if (selectedFilters.includes(filter)) {
+      setSelectedFilters(selectedFilters.filter((item) => item !== filter));
+    } else {
+      setSelectedFilters([...selectedFilters, filter]);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -73,9 +82,8 @@ export default function MapScreen({ onNavigateTab }) {
       {/* --- ENCABEZADO SUPERIOR --- */}
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
-          {/* Botón de 3 puntos modificado para abrir el Login */}
-          <TouchableOpacity style={styles.headerButton} onPress={() => setIsDrawerOpen(true)}>
-            <Feather name="more-vertical" size={22} color="#FFFFFF" />
+          <TouchableOpacity style={styles.headerButton} onPress={() => setShowFilters(!showFilters)}>
+            <Feather name="more-vertical" size={26} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
@@ -95,12 +103,67 @@ export default function MapScreen({ onNavigateTab }) {
           </View>
         </View>
 
-        {/* Badge "seguro" */}
-        <View style={styles.safeBadge}>
-          <Ionicons name="cellular" size={16} color="#FFFFFF" />
-          <Text style={styles.safeBadgeText}>seguro</Text>
-        </View>
+        {!showFilters && (
+          <View style={styles.safeBadge}>
+            <Ionicons name="cellular" size={16} color="#FFFFFF" />
+            <Text style={styles.safeBadgeText}>seguro</Text>
+          </View>
+        )}
       </SafeAreaView>
+
+      {/* --- MENÚ DESPLEGABLE DE LEYENDA Y FILTROS --- */}
+      {showFilters && (
+        <TouchableOpacity 
+          style={styles.filtersOverlay} 
+          activeOpacity={1} 
+          onPress={() => setShowFilters(false)}
+        >
+          <View style={styles.filtersContainer} onStartShouldSetResponder={() => true}>
+            
+            {/* Caja 1: Nivel de Riesgo */}
+            <View style={styles.filterBox}>
+              <Text style={styles.filterTitle}>Nivel de Riesgo</Text>
+              
+              <View style={styles.filterRow}>
+                <View style={[styles.colorDot, { backgroundColor: '#DC2626' }]} />
+                <Text style={styles.filterText}>Alto Riesgo</Text>
+              </View>
+              <View style={styles.filterRow}>
+                <View style={[styles.colorDot, { backgroundColor: '#EA580C' }]} />
+                <Text style={styles.filterText}>Zona de alerta</Text>
+              </View>
+              <View style={styles.filterRow}>
+                <View style={[styles.colorDot, { backgroundColor: '#CA8A04' }]} />
+                <Text style={styles.filterText}>Zona de precaucion</Text>
+              </View>
+              <View style={styles.filterRow}>
+                <View style={[styles.colorDot, { backgroundColor: '#4ADE80' }]} />
+                <Text style={styles.filterText}>Zona Segura</Text>
+              </View>
+            </View>
+
+            {/* Caja 2: Filtros interactivos */}
+            <View style={[styles.filterBox, { marginTop: 12, minHeight: 220 }]}>
+              <Text style={styles.filterTitle}>filtros</Text>
+
+              {['CAI', 'Hospitales', 'Bomberos', 'Defensa Civil', 'Zona Segura'].map((item) => (
+                <TouchableOpacity 
+                  key={item} 
+                  style={styles.radioRow}
+                  onPress={() => toggleFilter(item)}
+                >
+                  <View style={styles.radioOuter}>
+                    {/* Valida si el item está dentro del arreglo para encender el punto */}
+                    {selectedFilters.includes(item) ? <View style={styles.radioInner} /> : null}
+                  </View>
+                  <Text style={styles.filterText}>{item}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            
+          </View>
+        </TouchableOpacity>
+      )}
 
       {/* --- BARRA INFERIOR --- */}
       <View style={styles.bottomBarContainer}>
@@ -139,84 +202,6 @@ export default function MapScreen({ onNavigateTab }) {
           </TouchableOpacity>
         </View>
       </View>
-
-      {/* --- MENÚ LATERAL (DRAWER) DE INICIO DE SESIÓN --- */}
-      {isDrawerOpen && (
-        <View style={styles.drawerOverlay}>
-          {/* Panel principal izquierdo */}
-          <View style={styles.drawerContent}>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.drawerScroll}>
-              
-              {/* Logo Gigante */}
-              <View style={styles.drawerLogoContainer}>
-                <MaterialIcons name="security" size={60} color="#0095FF" style={{ marginBottom: 4 }} />
-                <Text style={styles.drawerLogoText}>
-                  securem<Text style={styles.redDot}>a</Text>pp
-                </Text>
-              </View>
-
-              {/* Formulario */}
-              <Text style={styles.inputLabel}>Correo Electronico</Text>
-              <TextInput
-                style={styles.drawerInput}
-                placeholder="Value"
-                placeholderTextColor="#64748B"
-                keyboardType="email-address"
-              />
-
-              <Text style={styles.inputLabel}>Password</Text>
-              <TextInput
-                style={styles.drawerInput}
-                placeholder="Value"
-                placeholderTextColor="#64748B"
-                secureTextEntry={true}
-              />
-
-              {/* Botón Iniciar Sesión */}
-              <TouchableOpacity style={styles.loginButton}>
-                <Text style={styles.loginButtonText}>Iniciar Sesion</Text>
-              </TouchableOpacity>
-
-              {/* Separador */}
-              <Text style={styles.dividerText}>______o continua con______</Text>
-
-              {/* Redes Sociales */}
-              <View style={styles.socialRow}>
-                <TouchableOpacity style={[styles.socialBtn, styles.socialBtnGoogle]}>
-                  <FontAwesome name="google" size={14} color="#EA4335" style={styles.socialIcon} />
-                  <Text style={[styles.socialTextBase, styles.socialTextGoogle]}>Google</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.socialBtn, styles.socialBtnFb]}>
-                  <FontAwesome name="facebook" size={14} color="#FFFFFF" style={styles.socialIcon} />
-                  <Text style={[styles.socialTextBase, styles.socialTextFb]}>Facebook</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={[styles.socialBtn, styles.socialBtnApple]}>
-                  <FontAwesome name="apple" size={14} color="#FFFFFF" style={styles.socialIcon} />
-                  <Text style={[styles.socialTextBase, styles.socialTextApple]}>Apple</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Registrarse */}
-              <View style={styles.registerContainer}>
-                <Text style={styles.registerTextPrompt}>¿No tienes cuenta?</Text>
-                <TouchableOpacity>
-                  <Text style={styles.registerTextLink}>Registrarse</Text>
-                </TouchableOpacity>
-              </View>
-
-            </ScrollView>
-          </View>
-
-          {/* Área oscura a la derecha para cerrar el menú al tocarla */}
-          <TouchableOpacity
-            style={styles.drawerBackdrop}
-            activeOpacity={1}
-            onPress={() => setIsDrawerOpen(false)}
-          />
-        </View>
-      )}
     </View>
   );
 }
@@ -250,7 +235,7 @@ const styles = StyleSheet.create({
   },
   darkOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(11, 15, 23, 0.40)',
+    backgroundColor: 'rgba(11, 15, 23, 0.50)',
   },
   userPulseWeb: {
     position: 'absolute',
@@ -293,6 +278,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
   },
   headerButton: {
     padding: 4,
@@ -345,6 +332,68 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 14,
   },
+  filtersOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 5,
+    top: 90,
+  },
+  filtersContainer: {
+    position: 'absolute',
+    top: 10,
+    left: 16,
+    width: 220,
+  },
+  filterBox: {
+    backgroundColor: '#0C162D',
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 10,
+    elevation: 10,
+  },
+  filterTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  colorDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 10,
+  },
+  filterText: {
+    color: '#F1F5F9',
+    fontSize: 14,
+  },
+  radioRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  radioOuter: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  radioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#64748B',
+  },
   bottomBarContainer: {
     position: 'absolute',
     bottom: 24,
@@ -378,119 +427,5 @@ const styles = StyleSheet.create({
   },
   activeTabButton: {
     backgroundColor: '#FFFFFF',
-  },
-
-  /* --- ESTILOS DEL MENÚ LATERAL (DRAWER) --- */
-  drawerOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: 'row',
-    zIndex: 999,
-    elevation: 999,
-  },
-  drawerBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-  },
-  drawerContent: {
-    width: '75%', // Ocupa la mayor parte de la pantalla izquierda
-    backgroundColor: '#070B11',
-    borderRightWidth: 1,
-    borderRightColor: '#1E293B',
-  },
-  drawerScroll: {
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 40,
-  },
-  drawerLogoContainer: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  drawerLogoText: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
-  },
-  inputLabel: {
-    color: '#CBD5E1',
-    fontSize: 14,
-    marginBottom: 8,
-  },
-  drawerInput: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: '#FFFFFF',
-    fontSize: 14,
-    marginBottom: 24,
-    outlineStyle: 'none',
-  },
-  loginButton: {
-    backgroundColor: '#2A2A2A',
-    borderRadius: 8,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  loginButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  dividerText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 48,
-    gap: 8,
-  },
-  socialBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 16,
-    flex: 1,
-  },
-  socialBtnGoogle: {
-    backgroundColor: '#FFFFFF',
-  },
-  socialBtnFb: {
-    backgroundColor: '#1877F2',
-  },
-  socialBtnApple: {
-    backgroundColor: '#000000',
-  },
-  socialIcon: {
-    marginRight: 6,
-  },
-  socialTextBase: {
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  socialTextGoogle: { color: '#000000' },
-  socialTextFb: { color: '#FFFFFF' },
-  socialTextApple: { color: '#FFFFFF' },
-  registerContainer: {
-    alignItems: 'center',
-  },
-  registerTextPrompt: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  registerTextLink: {
-    color: '#0055FF',
-    fontSize: 15,
-    fontWeight: 'bold',
   },
 });
