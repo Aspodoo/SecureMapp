@@ -11,8 +11,7 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons, Ionicons } from '@expo/vector-icons';
 
-export default function SettingsScreen({ onBack }) {
-  // Estados para los interruptores
+export default function SettingsScreen({ onBack, onNavigate }) {
   const [pushNotifications, setPushNotifications] = useState(true);
   const [overrideSilence, setOverrideSilence] = useState(false);
   const [backgroundLocation, setBackgroundLocation] = useState(true);
@@ -22,7 +21,6 @@ export default function SettingsScreen({ onBack }) {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
 
-      {/* --- ENCABEZADO --- */}
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
@@ -35,10 +33,9 @@ export default function SettingsScreen({ onBack }) {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         
-        {/* --- SECCIÓN 1: CUENTA Y SEGURIDAD --- */}
         <Text style={styles.sectionTitle}>Cuenta y Seguridad</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.row}>
+          <TouchableOpacity style={styles.row} onPress={() => onNavigate('change_password')}>
             <View style={styles.rowIconText}>
               <Feather name="lock" size={20} color="#94A3B8" />
               <Text style={styles.rowText}>Cambiar contraseña</Text>
@@ -60,7 +57,6 @@ export default function SettingsScreen({ onBack }) {
           </View>
         </View>
 
-        {/* --- SECCIÓN 2: NOTIFICACIONES DE PELIGRO --- */}
         <Text style={styles.sectionTitle}>Notificaciones de Peligro</Text>
         <View style={styles.card}>
           <View style={styles.row}>
@@ -96,7 +92,6 @@ export default function SettingsScreen({ onBack }) {
           </View>
         </View>
 
-        {/* --- SECCIÓN 3: PRIVACIDAD Y UBICACIÓN --- */}
         <Text style={styles.sectionTitle}>Privacidad</Text>
         <View style={styles.card}>
           <View style={styles.row}>
@@ -124,10 +119,9 @@ export default function SettingsScreen({ onBack }) {
           </TouchableOpacity>
         </View>
 
-        {/* --- SECCIÓN 4: SOPORTE Y ZONA DE PELIGRO --- */}
         <Text style={styles.sectionTitle}>Soporte</Text>
         <View style={styles.card}>
-          <TouchableOpacity style={styles.row}>
+          <TouchableOpacity style={styles.row} onPress={() => onNavigate('help_center')}>
             <View style={styles.rowIconText}>
               <Feather name="help-circle" size={20} color="#94A3B8" />
               <Text style={styles.rowText}>Centro de ayuda</Text>
@@ -135,7 +129,7 @@ export default function SettingsScreen({ onBack }) {
             <Feather name="chevron-right" size={20} color="#64748B" />
           </TouchableOpacity>
           <View style={styles.divider} />
-          <TouchableOpacity style={styles.row}>
+          <TouchableOpacity style={styles.row} onPress={() => onNavigate('terms_conditions')}>
             <View style={styles.rowIconText}>
               <Feather name="file-text" size={20} color="#94A3B8" />
               <Text style={styles.rowText}>Términos y condiciones</Text>

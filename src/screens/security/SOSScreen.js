@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,10 +7,43 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { Feather, MaterialIcons } from '@expo/vector-icons';
 
 export default function SOSScreen({ onBack }) {
+  const [contacts, setContacts] = useState([
+    { id: '1', name: 'Mamá', phone: '300 123 4567', isStar: true },
+    { id: '2', name: 'Hermano', phone: '312 987 6543', isStar: false },
+  ]);
+
+  const [modalVisible, setModalVisible] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+
+  // Función para guardar el nuevo contacto
+  const handleAddContact = () => {
+    if (newName.trim() === '' || newPhone.trim() === '') return;
+
+    const newContact = {
+      id: Date.now().toString(),
+      name: newName,
+      phone: newPhone,
+      isStar: false,
+    };
+
+    setContacts([...contacts, newContact]);
+    setModalVisible(false);
+    setNewName(''); 
+    setNewPhone('');
+  };
+
+  // NUEVA Función para eliminar un contacto
+  const handleDeleteContact = (idToRemove) => {
+    setContacts(contacts.filter(contact => contact.id !== idToRemove));
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
@@ -49,63 +82,105 @@ export default function SOSScreen({ onBack }) {
         {/* --- RED DE CONFIANZA --- */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Red de Confianza</Text>
-          <Text style={styles.counterText}>2 / 5</Text>
+          <Text style={styles.counterText}>{contacts.length} / 5</Text>
         </View>
 
-        {/* Contacto 1 */}
-        <View style={styles.trustCard}>
-          <View style={styles.contactInfo}>
-            <View style={styles.avatarInitial}>
-              <Text style={styles.avatarText}>M</Text>
-            </View>
-            <View>
-              <View style={styles.nameRow}>
-                <Text style={styles.contactName}>Mamá</Text>
-                <MaterialIcons name="star" size={16} color="#F59E0B" />
+        {/* --- RENDERIZADO DINÁMICO DE CONTACTOS --- */}
+        {contacts.map((contact) => (
+          <View key={contact.id} style={styles.trustCard}>
+            <View style={styles.contactInfo}>
+              <View style={styles.avatarInitial}>
+                <Text style={styles.avatarText}>{contact.name.charAt(0).toUpperCase()}</Text>
               </View>
-              <Text style={styles.contactPhone}>300 123 4567</Text>
+              <View>
+                <View style={styles.nameRow}>
+                  <Text style={styles.contactName}>{contact.name}</Text>
+                  {contact.isStar && <MaterialIcons name="star" size={16} color="#F59E0B" />}
+                </View>
+                <Text style={styles.contactPhone}>{contact.phone}</Text>
+              </View>
+            </View>
+            
+            <View style={styles.actionsRow}>
+              <TouchableOpacity style={styles.iconActionBtn}>
+                <MaterialIcons name="location-on" size={20} color="#0095FF" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconActionBtn}>
+                <Feather name="phone" size={20} color="#22C55E" />
+              </TouchableOpacity>
+              
+              {/* Botón de Eliminar */}
+              <TouchableOpacity 
+                style={[styles.iconActionBtn, { backgroundColor: 'rgba(239, 68, 68, 0.1)' }]}
+                onPress={() => handleDeleteContact(contact.id)}
+              >
+                <Feather name="trash-2" size={20} color="#EF4444" />
+              </TouchableOpacity>
             </View>
           </View>
-          
-          <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.iconActionBtn}>
-              <MaterialIcons name="location-on" size={20} color="#0095FF" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconActionBtn}>
-              <Feather name="phone" size={20} color="#22C55E" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Contacto 2 */}
-        <View style={styles.trustCard}>
-          <View style={styles.contactInfo}>
-            <View style={styles.avatarInitial}>
-              <Text style={styles.avatarText}>H</Text>
-            </View>
-            <View>
-              <Text style={styles.contactName}>Hermano</Text>
-              <Text style={styles.contactPhone}>312 987 6543</Text>
-            </View>
-          </View>
-          
-          <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.iconActionBtn}>
-              <MaterialIcons name="location-on" size={20} color="#0095FF" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconActionBtn}>
-              <Feather name="phone" size={20} color="#22C55E" />
-            </TouchableOpacity>
-          </View>
-        </View>
+        ))}
 
         {/* Botón Añadir */}
-        <TouchableOpacity style={styles.addButton}>
-          <Feather name="plus" size={20} color="#FFFFFF" />
-          <Text style={styles.addButtonText}>Añadir nuevo contacto</Text>
-        </TouchableOpacity>
+        {contacts.length < 5 && (
+          <TouchableOpacity style={styles.addButton} onPress={() => setModalVisible(true)}>
+            <Feather name="plus" size={20} color="#FFFFFF" />
+            <Text style={styles.addButtonText}>Añadir nuevo contacto</Text>
+          </TouchableOpacity>
+        )}
 
       </ScrollView>
+
+      {/* --- PESTAÑA / MODAL PARA AGREGAR CONTACTO --- */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Nuevo Contacto SOS</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Feather name="x" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.inputLabel}>Nombre o Parentesco</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Ej. Papá, María..."
+              placeholderTextColor="#64748B"
+              value={newName}
+              onChangeText={setNewName}
+            />
+
+            <Text style={styles.inputLabel}>Teléfono Celular</Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Ej. 300 000 0000"
+              placeholderTextColor="#64748B"
+              keyboardType="phone-pad"
+              value={newPhone}
+              onChangeText={setNewPhone}
+            />
+
+            <TouchableOpacity 
+              style={[
+                styles.saveButton, 
+                (newName.trim() === '' || newPhone.trim() === '') && styles.saveButtonDisabled
+              ]} 
+              onPress={handleAddContact}
+              disabled={newName.trim() === '' || newPhone.trim() === ''}
+            >
+              <Text style={styles.saveButtonText}>Guardar Contacto</Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -257,5 +332,64 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContainer: {
+    width: '100%',
+    backgroundColor: '#0B0F17',
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  inputLabel: {
+    color: '#94A3B8',
+    fontSize: 13,
+    marginBottom: 8,
+    fontWeight: '500',
+  },
+  modalInput: {
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    color: '#FFFFFF',
+    fontSize: 15,
+    marginBottom: 20,
+    outlineStyle: 'none',
+  },
+  saveButton: {
+    backgroundColor: '#0095FF',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#334155',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
 });
