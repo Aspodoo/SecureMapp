@@ -28,7 +28,6 @@ const BOGOTA_CENTER = {
 
 export default function MapScreen({ onNavigateTab }) {
   const [showFilters, setShowFilters] = useState(false);
-  // Cambiamos a un arreglo para permitir selección múltiple
   const [selectedFilters, setSelectedFilters] = useState(['CAI']); 
 
   // Función para agregar o quitar filtros del arreglo
@@ -83,7 +82,7 @@ export default function MapScreen({ onNavigateTab }) {
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.headerButton} onPress={() => setShowFilters(!showFilters)}>
-            <Feather name="more-vertical" size={26} color="#FFFFFF" />
+            <Feather name={showFilters ? "x" : "more-vertical"} size={26} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
@@ -105,8 +104,8 @@ export default function MapScreen({ onNavigateTab }) {
 
         {!showFilters && (
           <View style={styles.safeBadge}>
-            <Ionicons name="cellular" size={16} color="#FFFFFF" />
-            <Text style={styles.safeBadgeText}>seguro</Text>
+            <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" />
+            <Text style={styles.safeBadgeText}>Zona Segura</Text>
           </View>
         )}
       </SafeAreaView>
@@ -130,11 +129,11 @@ export default function MapScreen({ onNavigateTab }) {
               </View>
               <View style={styles.filterRow}>
                 <View style={[styles.colorDot, { backgroundColor: '#EA580C' }]} />
-                <Text style={styles.filterText}>Zona de alerta</Text>
+                <Text style={styles.filterText}>Zona de Alerta</Text>
               </View>
               <View style={styles.filterRow}>
                 <View style={[styles.colorDot, { backgroundColor: '#CA8A04' }]} />
-                <Text style={styles.filterText}>Zona de precaucion</Text>
+                <Text style={styles.filterText}>Zona de Precaución</Text>
               </View>
               <View style={styles.filterRow}>
                 <View style={[styles.colorDot, { backgroundColor: '#4ADE80' }]} />
@@ -144,21 +143,26 @@ export default function MapScreen({ onNavigateTab }) {
 
             {/* Caja 2: Filtros interactivos */}
             <View style={[styles.filterBox, { marginTop: 12, minHeight: 220 }]}>
-              <Text style={styles.filterTitle}>filtros</Text>
+              <Text style={styles.filterTitle}>Filtros Activos</Text>
 
-              {['CAI', 'Hospitales', 'Bomberos', 'Defensa Civil', 'Zona Segura'].map((item) => (
-                <TouchableOpacity 
-                  key={item} 
-                  style={styles.radioRow}
-                  onPress={() => toggleFilter(item)}
-                >
-                  <View style={styles.radioOuter}>
-                    {/* Valida si el item está dentro del arreglo para encender el punto */}
-                    {selectedFilters.includes(item) ? <View style={styles.radioInner} /> : null}
-                  </View>
-                  <Text style={styles.filterText}>{item}</Text>
-                </TouchableOpacity>
-              ))}
+              {['CAI', 'Hospitales', 'Bomberos', 'Defensa Civil', 'Zonas Seguras'].map((item) => {
+                const isSelected = selectedFilters.includes(item);
+                return (
+                  <TouchableOpacity 
+                    key={item} 
+                    style={styles.radioRow}
+                    onPress={() => toggleFilter(item)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.radioOuter, isSelected && styles.radioOuterActive]}>
+                      {isSelected && <View style={styles.radioInner} />}
+                    </View>
+                    <Text style={[styles.filterText, isSelected && styles.filterTextActive]}>
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
             
           </View>
@@ -276,8 +280,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#0F141C',
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 10,
+    paddingVertical: 12,
+    gap: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#1E293B',
   },
@@ -305,8 +309,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E2634',
     borderRadius: 20,
     paddingHorizontal: 12,
-    height: 36,
-    gap: 6,
+    height: 40,
+    gap: 8,
   },
   searchInput: {
     flex: 1,
@@ -318,7 +322,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#2E7D32',
+    backgroundColor: '#059669',
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 20,
@@ -326,73 +330,91 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     gap: 6,
     elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
   },
   safeBadgeText: {
     color: '#FFFFFF',
     fontWeight: 'bold',
-    fontSize: 14,
+    fontSize: 13,
   },
   filtersOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 5,
-    top: 90,
+    top: 70,
+    backgroundColor: 'rgba(0,0,0,0.3)',
   },
   filtersContainer: {
     position: 'absolute',
-    top: 10,
+    top: 16,
     left: 16,
-    width: 220,
+    width: 230,
   },
   filterBox: {
-    backgroundColor: '#0C162D',
+    backgroundColor: '#0F141C',
     borderRadius: 16,
-    padding: 16,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    elevation: 10,
     shadowColor: '#000',
     shadowOpacity: 0.5,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 10,
-    elevation: 10,
   },
   filterTitle: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    textAlign: 'center',
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
     marginBottom: 16,
   },
   filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   colorDot: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    marginRight: 10,
+    marginRight: 12,
   },
   filterText: {
-    color: '#F1F5F9',
+    color: '#CBD5E1',
     fontSize: 14,
+    fontWeight: '500',
+  },
+  filterTextActive: {
+    color: '#FFFFFF',
   },
   radioRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   radioOuter: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    backgroundColor: '#1E2634',
+    borderWidth: 1,
+    borderColor: '#334155',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginRight: 12,
+  },
+  radioOuterActive: {
+    borderColor: '#0095FF',
+    backgroundColor: 'rgba(0, 149, 255, 0.1)',
   },
   radioInner: {
     width: 10,
     height: 10,
-    borderRadius: 5,
-    backgroundColor: '#64748B',
+    borderRadius: 3,
+    backgroundColor: '#0095FF',
   },
   bottomBarContainer: {
     position: 'absolute',

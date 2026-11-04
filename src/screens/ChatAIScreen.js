@@ -1,159 +1,151 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
-  ScrollView,
+  TextInput,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import { Feather, MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 
-export default function ChatAIScreen({ onBack, onNavigateTab }) {
+export default function ChatAIScreen({ onNavigateTab }) {
+  // Estado de mensajes (inicia con el saludo de Aegis)
   const [messages, setMessages] = useState([
-    {
-      id: '1',
-      sender: 'aegis',
-      text: 'Hola soy Aegis, como puedo ayudarte ?',
-    },
+    { 
+      id: '1', 
+      text: 'Hola, soy Aegis 🛡️. Tu asistente inteligente de seguridad en Bogotá. ¿En qué te puedo ayudar hoy?', 
+      sender: 'ai' 
+    }
   ]);
-  const [inputMessage, setInputMessage] = useState('');
+  const [inputText, setInputText] = useState('');
+  const flatListRef = useRef(null);
 
+  // Función para enviar mensajes
   const handleSend = () => {
-    if (!inputMessage.trim()) return;
+    if (inputText.trim() === '') return;
 
-    const userMsg = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: inputMessage.trim(),
-    };
+    // 1. Agregamos el mensaje del usuario
+    const newUserMsg = { id: Date.now().toString(), text: inputText, sender: 'user' };
+    setMessages((prev) => [...prev, newUserMsg]);
+    setInputText('');
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInputMessage('');
-
-    // Respuesta Automatica de IA Aegis
+    // 2. Simulamos la respuesta de la IA (1 segundo de retraso)
     setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          sender: 'aegis',
-          text: 'Estoy analizando los reportes e incidentes recientes en Bogotá para darte la mejor recomendación de ruta segura.',
-        },
-      ]);
-    }, 800);
+      const aiResponse = { 
+        id: (Date.now() + 1).toString(), 
+        text: 'Aún estoy en entrenamiento en tu entorno de pruebas. Pronto me conectarán a tu backend con Gemini para darte reportes reales.', 
+        sender: 'ai' 
+      };
+      setMessages((prev) => [...prev, aiResponse]);
+    }, 1000);
+  };
+
+  // Diseño individual de cada burbuja de chat
+  const renderMessage = ({ item }) => {
+    const isUser = item.sender === 'user';
+    return (
+      <View style={[styles.messageWrapper, isUser ? styles.messageWrapperUser : styles.messageWrapperAI]}>
+        {!isUser && (
+          <View style={styles.aiAvatar}>
+            <MaterialIcons name="security" size={16} color="#0095FF" />
+          </View>
+        )}
+        <View style={[styles.messageBubble, isUser ? styles.userBubble : styles.aiBubble]}>
+          <Text style={[styles.messageText, isUser && styles.userMessageText]}>{item.text}</Text>
+        </View>
+      </View>
+    );
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
 
-      {/* --- ENCABEZADO --- */}
-      <SafeAreaView style={styles.headerSafeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Feather name="arrow-left" size={26} color="#FFFFFF" />
-          </TouchableOpacity>
-
-          <View style={styles.logoContainer}>
-            <MaterialIcons name="security" size={24} color="#0095FF" />
-            <Text style={styles.logoText}>
-              securem<Text style={styles.redDot}>a</Text>pp
-            </Text>
+      {/* --- ENCABEZADO CHAT --- */}
+      <View style={styles.header}>
+        <View style={styles.headerInfo}>
+          <View style={styles.headerAvatar}>
+            <MaterialIcons name="security" size={22} color="#FFFFFF" />
           </View>
-
-          <View style={{ width: 26 }} />
-        </View>
-      </SafeAreaView>
-
-      {/* --- ÁREA DE MENSAJES --- */}
-      <ScrollView
-        contentContainerStyle={styles.messagesContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {messages.map((item) => (
-          <View
-            key={item.id}
-            style={[
-              styles.messageRow,
-              item.sender === 'user' ? styles.userRow : styles.aegisRow,
-            ]}
-          >
-            <View
-              style={[
-                styles.bubble,
-                item.sender === 'user' ? styles.userBubble : styles.aegisBubble,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.bubbleText,
-                  item.sender === 'user' ? styles.userBubbleText : styles.aegisBubbleText,
-                ]}
-              >
-                {item.text}
-              </Text>
+          <View>
+            <Text style={styles.headerTitle}>Aegis AI</Text>
+            <View style={styles.statusRow}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.statusText}>En línea</Text>
             </View>
           </View>
-        ))}
-      </ScrollView>
-
-      {/* --- CAJA DE ENTRADA INFERIOR (ESTILO WIREFRAME) --- */}
-      <View style={styles.inputCard}>
-        <TextInput
-          placeholder="Que deseas preguntar a Aegis"
-          placeholderTextColor="#CBD5E1"
-          style={styles.textInput}
-          value={inputMessage}
-          onChangeText={setInputMessage}
-        />
-
-        <View style={styles.inputActionsRow}>
-          <View style={styles.leftIconsRow}>
-            <TouchableOpacity style={styles.actionIconButton}>
-              <Feather name="image" size={22} color="#1E2634" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionIconButton}>
-              <Feather name="mic" size={22} color="#1E2634" />
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity style={styles.sendCircleButton} onPress={handleSend}>
-            <Ionicons name="send" size={16} color="#1E2634" style={{ marginLeft: 2 }} />
-          </TouchableOpacity>
         </View>
+        <TouchableOpacity style={styles.headerAction}>
+          <Feather name="more-vertical" size={24} color="#CBD5E1" />
+        </TouchableOpacity>
       </View>
 
-      {/* --- BARRA INFERIOR --- */}
+      {/* --- ZONA DE MENSAJES --- */}
+      <KeyboardAvoidingView 
+        style={styles.chatArea} 
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          keyExtractor={(item) => item.id}
+          renderItem={renderMessage}
+          contentContainerStyle={styles.messageList}
+          showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+        />
+
+        {/* --- CAMPO DE TEXTO --- */}
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={styles.textInput}
+            placeholder="Pregúntale a Aegis..."
+            placeholderTextColor="#64748B"
+            value={inputText}
+            onChangeText={setInputText}
+            multiline
+          />
+          <TouchableOpacity 
+            style={[styles.sendButton, inputText.trim() === '' && styles.sendButtonDisabled]} 
+            onPress={handleSend}
+            disabled={inputText.trim() === ''}
+          >
+            <Feather name="send" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+
+      {/* --- BARRA INFERIOR DE NAVEGACIÓN --- */}
       <View style={styles.bottomBarContainer}>
         <View style={styles.bottomBar}>
-          {/* Pestaña 1: Mapa */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('map')}>
             <Feather name="map" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Pestaña 2: Alertas */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('alerts')}>
             <Feather name="alert-triangle" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Pestaña 3: IA Aegis (Activo con badge circular) */}
+          {/* Tab Activa (Chat) */}
           <TouchableOpacity style={[styles.tabButton, styles.activeTabButton]}>
             <View style={styles.aiIconWrapper}>
               <Ionicons name="chatbubble-outline" size={24} color="#0B0F17" />
-              <Text style={styles.aiInsideText}>IA</Text>
+              <Text style={[styles.aiInsideText, { color: '#0B0F17' }]}>IA</Text>
             </View>
           </TouchableOpacity>
 
-          {/* Pestaña 4: Perfil */}
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('profile')}>
             <Feather name="user" size={22} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+
+    </SafeAreaView>
   );
 }
 
@@ -162,107 +154,140 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#070B11',
   },
-  headerSafeArea: {
-    backgroundColor: '#0B0F17',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#0B0F17',
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
   },
-  backButton: {
-    padding: 4,
+  headerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  logoContainer: {
+  headerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#0095FF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginTop: 2,
   },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
+  onlineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#22C55E',
   },
-  redDot: {
-    color: '#FF2E56',
+  statusText: {
+    color: '#94A3B8',
+    fontSize: 13,
   },
-  messagesContainer: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 20,
+  headerAction: {
+    padding: 8,
   },
-  messageRow: {
-    marginBottom: 14,
+  chatArea: {
+    flex: 1,
+    paddingBottom: 90, // Espacio para no chocar con la barra inferior
+  },
+  messageList: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 24,
+  },
+  messageWrapper: {
     flexDirection: 'row',
+    marginBottom: 20,
+    alignItems: 'flex-end',
   },
-  aegisRow: {
-    justifyContent: 'flex-start',
-  },
-  userRow: {
+  messageWrapperUser: {
     justifyContent: 'flex-end',
   },
-  bubble: {
-    borderRadius: 18,
-    paddingVertical: 10,
+  messageWrapperAI: {
+    justifyContent: 'flex-start',
+  },
+  aiAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 149, 255, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  messageBubble: {
+    maxWidth: '75%',
     paddingHorizontal: 16,
-    maxWidth: '85%',
+    paddingVertical: 14,
+    borderRadius: 20,
   },
-  aegisBubble: {
-    backgroundColor: '#D1D5DB',
-    borderTopLeftRadius: 6,
-  },
-  aegisBubbleText: {
-    color: '#111827',
-    fontSize: 14,
-    fontWeight: '500',
+  aiBubble: {
+    backgroundColor: '#1E293B',
+    borderBottomLeftRadius: 4,
   },
   userBubble: {
     backgroundColor: '#0095FF',
-    borderBottomRightRadius: 6,
+    borderBottomRightRadius: 4,
   },
-  userBubbleText: {
+  messageText: {
+    color: '#E2E8F0',
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  userMessageText: {
     color: '#FFFFFF',
-    fontSize: 14,
   },
-  inputCard: {
-    backgroundColor: '#7D8A99',
-    borderRadius: 20,
-    marginHorizontal: 14,
-    marginBottom: 100,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 10,
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: '#0B0F17',
+    borderTopWidth: 1,
+    borderTopColor: '#1E293B',
   },
   textInput: {
+    flex: 1,
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
     color: '#FFFFFF',
-    fontSize: 14,
-    marginBottom: 12,
+    fontSize: 15,
+    maxHeight: 100,
     outlineStyle: 'none',
   },
-  inputActionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  leftIconsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  actionIconButton: {
-    padding: 2,
-  },
-  sendCircleButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#CBD5E1',
-    alignItems: 'center',
+  sendButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#0095FF',
     justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 12,
   },
+  sendButtonDisabled: {
+    backgroundColor: '#334155',
+  },
+  /* --- ESTILOS BARRA INFERIOR --- */
   bottomBarContainer: {
     position: 'absolute',
     bottom: 24,
@@ -304,7 +329,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     fontSize: 9,
     fontWeight: 'bold',
-    color: '#0B0F17',
     top: 5,
   },
 });

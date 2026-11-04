@@ -3,119 +3,137 @@ import {
   StyleSheet,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   ScrollView,
-  Platform,
+  TextInput,
+  Switch,
 } from 'react-native';
-import { Feather, MaterialIcons, Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
-export default function ReportScreen({ onBack, onNavigateTab }) {
-  const [incidentType, setIncidentType] = useState('');
+const CATEGORIES = [
+  { id: 'robo', label: 'Robo', icon: 'robber', color: '#EF4444', bgColor: 'rgba(239, 68, 68, 0.15)' },
+  { id: 'accidente', label: 'Accidente', icon: 'car-brake-alert', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)' },
+  { id: 'sospechoso', label: 'Sospechoso', icon: 'account-search', color: '#0095FF', bgColor: 'rgba(0, 149, 255, 0.15)' },
+  { id: 'acoso', label: 'Acoso', icon: 'hand-back-right', color: '#8B5CF6', bgColor: 'rgba(139, 92, 246, 0.15)' },
+  { id: 'vandalismo', label: 'Vandalismo', icon: 'spray', color: '#EAB308', bgColor: 'rgba(234, 179, 8, 0.15)' },
+  { id: 'otro', label: 'Otro', icon: 'alert-circle', color: '#94A3B8', bgColor: 'rgba(148, 163, 184, 0.15)' },
+];
+
+export default function ReportScreen({ onNavigateTab }) {
+  const [selectedCategory, setSelectedCategory] = useState(null);
   const [description, setDescription] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
+
+  const handlePublish = () => {
+    if (!selectedCategory) return;
+    console.log({ category: selectedCategory, description, isAnonymous });
+    onNavigateTab('map'); // Regresa al mapa tras publicar
+  };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
 
       {/* --- ENCABEZADO --- */}
-      <SafeAreaView style={styles.headerSafeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Feather name="arrow-left" size={26} color="#FFFFFF" />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Reportar Incidente</Text>
+        <TouchableOpacity style={styles.closeButton} onPress={() => onNavigateTab('map')}>
+          <Feather name="x" size={24} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        
+        {/* --- UBICACIÓN ACTUAL --- */}
+        <View style={styles.locationCard}>
+          <View style={styles.locationIconWrapper}>
+            <Feather name="map-pin" size={20} color="#0095FF" />
+          </View>
+          <View style={styles.locationTextContainer}>
+            <Text style={styles.locationTitle}>Ubicación del reporte</Text>
+            <Text style={styles.locationSub}>Obteniendo GPS actual...</Text>
+          </View>
+          <TouchableOpacity>
+            <Text style={styles.editLocationText}>Editar</Text>
           </TouchableOpacity>
-
-          <View style={styles.logoContainer}>
-            <MaterialIcons name="security" size={24} color="#0095FF" />
-            <Text style={styles.logoText}>
-              securem<Text style={styles.redDot}>a</Text>pp
-            </Text>
-          </View>
-
-          <View style={{ width: 26 }} />
         </View>
-      </SafeAreaView>
 
-      {/* --- FORMULARIO CON SCROLL --- */}
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Botón: Usar ubicación actual */}
-        <TouchableOpacity style={styles.currentLocationPill}>
-          <View style={styles.pillIconCircle}>
-            <Ionicons name="location-sharp" size={14} color="#FFFFFF" />
-          </View>
-          <Text style={styles.currentLocationText}>Usar ubicacion actual ?</Text>
+        {/* --- SELECTOR DE CATEGORÍA --- */}
+        <Text style={styles.sectionTitle}>¿Qué está sucediendo?</Text>
+        <View style={styles.gridContainer}>
+          {CATEGORIES.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.categoryCard,
+                  isSelected && { borderColor: cat.color, backgroundColor: cat.bgColor }
+                ]}
+                onPress={() => setSelectedCategory(cat.id)}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons 
+                  name={cat.icon} 
+                  size={32} 
+                  color={isSelected ? cat.color : '#64748B'} 
+                  style={{ marginBottom: 8 }}
+                />
+                <Text style={[styles.categoryLabel, isSelected && { color: cat.color, fontWeight: 'bold' }]}>
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* --- DESCRIPCIÓN --- */}
+        <Text style={styles.sectionTitle}>Detalles (Opcional)</Text>
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={styles.textInput}
+            placeholder="Añade información relevante para otros usuarios..."
+            placeholderTextColor="#64748B"
+            multiline
+            numberOfLines={4}
+            value={description}
+            onChangeText={setDescription}
+            textAlignVertical="top"
+          />
+        </View>
+
+        {/* --- ADJUNTAR EVIDENCIA --- */}
+        <TouchableOpacity style={styles.attachButton}>
+          <Feather name="camera" size={20} color="#0095FF" />
+          <Text style={styles.attachButtonText}>Añadir Foto o Video</Text>
         </TouchableOpacity>
 
-        {/* Campo: ¿Qué Sucedió? */}
-        <Text style={styles.sectionLabel}>SUCESO</Text>
-        <TextInput
-          style={styles.inputField}
-          placeholder="Ejemplo: Robo, Agresión, Disparos ...etc"
-          placeholderTextColor="#E2E8F0"
-          value={incidentType}
-          onChangeText={setIncidentType}
-        />
-
-        {/* Tarjeta: Ubicación del incidente */}
-        <View style={styles.mapCard}>
-          <Text style={styles.cardTitle}>UBICACION DEL INCIDENTE</Text>
-          <View style={styles.miniMapPreview}>
-            {Platform.OS === 'web' ? (
-              <iframe
-                title="Mini Map Preview"
-                src="https://www.openstreetmap.org/export/embed.html?bbox=-74.0950%2C4.5980%2C-74.0750%2C4.6150&layer=mapnik"
-                style={styles.iframeMiniMap}
-              />
-            ) : null}
-            <View style={styles.miniMapOverlay} pointerEvents="none">
-              <Ionicons name="location-sharp" size={32} color="#EF4444" />
-              <Text style={styles.neighborhoodText}>LOS MÁRTIRES</Text>
-            </View>
-            <View style={styles.mapControls}>
-              <View style={styles.mapControlButton}><Text style={styles.controlText}>+</Text></View>
-              <View style={styles.mapControlButton}><Text style={styles.controlText}>-</Text></View>
-              <View style={styles.mapControlButton}><Ionicons name="compass-outline" size={14} color="#CBD5E1" /></View>
-            </View>
+        {/* --- MODO ANÓNIMO --- */}
+        <View style={styles.anonymousRow}>
+          <View style={styles.anonymousInfo}>
+            <Feather name="eye-off" size={20} color={isAnonymous ? '#22C55E' : '#64748B'} />
+            <Text style={styles.anonymousText}>Publicar como anónimo</Text>
           </View>
+          <Switch
+            value={isAnonymous}
+            onValueChange={setIsAnonymous}
+            trackColor={{ false: '#334155', true: '#22C55E' }}
+            thumbColor="#FFFFFF"
+          />
         </View>
 
-        {/* Campo: Descripción */}
-        <Text style={styles.sectionLabel}>DESCRIPCION</Text>
-        <TextInput
-          style={[styles.inputField, styles.textAreaField]}
-          placeholder="Describa el incidente"
-          placeholderTextColor="#E2E8F0"
-          multiline={true}
-          numberOfLines={4}
-          value={description}
-          onChangeText={setDescription}
-        />
+        {/* --- BOTÓN PUBLICAR --- */}
+        <TouchableOpacity 
+          style={[styles.publishButton, !selectedCategory && styles.publishButtonDisabled]}
+          onPress={handlePublish}
+          disabled={!selectedCategory}
+        >
+          <Text style={styles.publishButtonText}>Publicar Alerta</Text>
+        </TouchableOpacity>
 
-        {/* Tarjeta: Agregar evidencia */}
-        <View style={styles.evidenceCard}>
-          <Text style={styles.cardTitle}>AGREGAR EVIDENCIA (OPCIONAL)</Text>
-          <View style={styles.evidenceButtonsRow}>
-            <TouchableOpacity style={styles.evidenceButton}>
-              <Feather name="camera" size={36} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.evidenceButton}>
-              <Feather name="image" size={36} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={{ height: 110 }} />
       </ScrollView>
-
-      {/* --- BOTÓN FLOTANTE ENVIAR (VERDE) --- */}
-      <TouchableOpacity style={styles.floatingSendButton}>
-        <Ionicons name="send" size={24} color="#0B0F17" style={{ marginLeft: 2 }} />
-      </TouchableOpacity>
 
       {/* --- BARRA INFERIOR --- */}
       <View style={styles.bottomBarContainer}>
@@ -129,7 +147,10 @@ export default function ReportScreen({ onBack, onNavigateTab }) {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('chat')}>
-            <Ionicons name="chatbubble-outline" size={22} color="#FFFFFF" />
+            <View style={styles.aiIconWrapper}>
+              <Ionicons name="chatbubble-outline" size={24} color="#FFFFFF" />
+              <Text style={[styles.aiInsideText, { color: '#FFFFFF' }]}>IA</Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.tabButton} onPress={() => onNavigateTab('profile')}>
@@ -137,7 +158,7 @@ export default function ReportScreen({ onBack, onNavigateTab }) {
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -146,176 +167,172 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#070B11',
   },
-  headerSafeArea: {
-    backgroundColor: '#0B0F17',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#0B0F17',
+    borderBottomWidth: 1,
+    borderBottomColor: '#1E293B',
   },
-  backButton: {
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  closeButton: {
     padding: 4,
   },
-  logoContainer: {
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 120, // Espacio para la barra inferior
+  },
+  locationCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  logoText: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
-  },
-  redDot: {
-    color: '#FF2E56',
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  currentLocationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#64748B',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 20,
-    gap: 8,
-    marginBottom: 16,
-  },
-  pillIconCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#1E293B',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  currentLocationText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  sectionLabel: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    marginBottom: 8,
-    marginLeft: 2,
-    fontWeight: '500',
-  },
-  inputField: {
-    backgroundColor: '#7D8A99',
-    borderRadius: 10,
-    color: '#FFFFFF',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    marginBottom: 16,
-    outlineStyle: 'none',
-  },
-  textAreaField: {
-    height: 90,
-    textAlignVertical: 'top',
-  },
-  mapCard: {
-    backgroundColor: '#0B0F17',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 16,
+    backgroundColor: '#0F141C',
+    borderRadius: 12,
+    padding: 16,
     borderWidth: 1,
     borderColor: '#1E293B',
+    marginBottom: 28,
   },
-  cardTitle: {
+  locationIconWrapper: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 149, 255, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  locationTextContainer: {
+    flex: 1,
+  },
+  locationTitle: {
     color: '#FFFFFF',
     fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 10,
-    fontWeight: '500',
-  },
-  miniMapPreview: {
-    height: 140,
-    borderRadius: 14,
-    overflow: 'hidden',
-    position: 'relative',
-    backgroundColor: '#16202E',
-  },
-  iframeMiniMap: {
-    width: '100%',
-    height: '100%',
-    border: 'none',
-    filter: 'invert(90%) hue-rotate(180deg) brightness(85%) contrast(110%)',
-  },
-  miniMapOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(7, 11, 17, 0.45)',
-  },
-  neighborhoodText: {
-    color: '#E2E8F0',
-    fontSize: 11,
     fontWeight: 'bold',
-    letterSpacing: 1,
+  },
+  locationSub: {
+    color: '#94A3B8',
+    fontSize: 13,
     marginTop: 2,
   },
-  mapControls: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    borderRadius: 6,
-    padding: 4,
-    gap: 4,
-  },
-  mapControlButton: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  controlText: {
-    color: '#CBD5E1',
-    fontWeight: 'bold',
+  editLocationText: {
+    color: '#0095FF',
     fontSize: 14,
-    lineHeight: 16,
+    fontWeight: 'bold',
   },
-  evidenceCard: {
-    backgroundColor: '#0B0F17',
-    borderRadius: 18,
-    padding: 14,
+  sectionTitle: {
+    color: '#94A3B8',
+    fontSize: 13,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
     marginBottom: 16,
+    marginLeft: 4,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 28,
+  },
+  categoryCard: {
+    width: '31%',
+    aspectRatio: 1,
+    backgroundColor: '#0F141C',
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#1E293B',
-  },
-  evidenceButtonsRow: {
-    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 40,
-    paddingVertical: 10,
-  },
-  evidenceButton: {
     padding: 8,
   },
-  floatingSendButton: {
-    position: 'absolute',
-    right: 22,
-    bottom: 96,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#22C55E',
+  categoryLabel: {
+    color: '#94A3B8',
+    fontSize: 12,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  inputContainer: {
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  textInput: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    padding: 16,
+    height: 100,
+    outlineStyle: 'none',
+  },
+  attachButton: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 8,
-    shadowColor: '#000',
+    backgroundColor: 'rgba(0, 149, 255, 0.1)',
+    borderRadius: 12,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 149, 255, 0.3)',
+    borderStyle: 'dashed',
+    marginBottom: 28,
+    gap: 8,
+  },
+  attachButtonText: {
+    color: '#0095FF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  anonymousRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 28,
+  },
+  anonymousInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  anonymousText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  publishButton: {
+    backgroundColor: '#EF4444',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#EF4444',
     shadowOpacity: 0.4,
     shadowOffset: { width: 0, height: 4 },
+  },
+  publishButtonDisabled: {
+    backgroundColor: '#334155',
+    shadowOpacity: 0,
+  },
+  publishButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
   },
   bottomBarContainer: {
     position: 'absolute',
@@ -326,7 +343,7 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     flexDirection: 'row',
-    backgroundColor: '#0B0F17',
+    backgroundColor: '#0F141C',
     width: '100%',
     height: 64,
     borderRadius: 35,
@@ -349,5 +366,15 @@ const styles = StyleSheet.create({
   },
   activeTabButton: {
     backgroundColor: '#FFFFFF',
+  },
+  aiIconWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiInsideText: {
+    position: 'absolute',
+    fontSize: 9,
+    fontWeight: 'bold',
+    top: 5,
   },
 });

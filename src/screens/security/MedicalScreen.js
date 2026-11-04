@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,10 +8,30 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
+  Modal,
+  Switch,
 } from 'react-native';
-import { Feather, MaterialIcons } from '@expo/vector-icons';
+import { Feather, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 
-export default function MedicalInfoScreen({ onBack }) {
+export default function MedicalScreen({ onBack }) {
+  // Estados funcionales para capturar la información
+  const [eps, setEps] = useState('');
+  const [bloodType, setBloodType] = useState('');
+  const [allergies, setAllergies] = useState('');
+  const [conditions, setConditions] = useState('');
+  const [medications, setMedications] = useState('');
+  const [isDonor, setIsDonor] = useState(false);
+
+  // Control del modal del tipo de sangre
+  const [modalVisible, setModalVisible] = useState(false);
+  const bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+
+  const handleSave = () => {
+    // Aquí se enviaría a la base de datos en el futuro
+    console.log({ eps, bloodType, allergies, conditions, medications, isDonor });
+    onBack();
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
@@ -28,6 +48,7 @@ export default function MedicalInfoScreen({ onBack }) {
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
+        
         <View style={styles.infoAlert}>
           <MaterialIcons name="info-outline" size={20} color="#0095FF" />
           <Text style={styles.infoText}>
@@ -35,25 +56,110 @@ export default function MedicalInfoScreen({ onBack }) {
           </Text>
         </View>
 
+        {/* --- FORMULARIO --- */}
         <Text style={styles.inputLabel}>EPS / Medicina Prepagada</Text>
-        <TextInput style={styles.input} placeholder="Ej. Compensar, Sanitas" placeholderTextColor="#64748B" />
+        <TextInput 
+          style={styles.input} 
+          placeholder="Ej. Compensar, Sanitas" 
+          placeholderTextColor="#64748B"
+          value={eps}
+          onChangeText={setEps}
+        />
 
         <Text style={styles.inputLabel}>Tipo de Sangre y Rh</Text>
-        <TextInput style={styles.input} placeholder="Ej. O+, A-" placeholderTextColor="#64748B" />
+        <TouchableOpacity 
+          style={styles.selectorInput} 
+          onPress={() => setModalVisible(true)}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.selectorText, !bloodType && styles.placeholderText]}>
+            {bloodType ? bloodType : 'Selecciona tu tipo de sangre'}
+          </Text>
+          <Feather name="chevron-down" size={20} color="#64748B" />
+        </TouchableOpacity>
+
+        {/* NUEVO: Donante de Órganos */}
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelContainer}>
+            <FontAwesome5 name="hand-holding-heart" size={18} color="#EF4444" />
+            <Text style={styles.switchLabel}>Soy donante de órganos</Text>
+          </View>
+          <Switch
+            value={isDonor}
+            onValueChange={setIsDonor}
+            trackColor={{ false: '#334155', true: '#EF4444' }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
 
         <Text style={styles.inputLabel}>Alergias Graves</Text>
-        <TextInput style={styles.input} placeholder="Ej. Penicilina, Látex (Separar con comas)" placeholderTextColor="#64748B" />
+        <TextInput 
+          style={styles.input} 
+          placeholder="Ej. Penicilina, Látex (Separar con comas)" 
+          placeholderTextColor="#64748B"
+          value={allergies}
+          onChangeText={setAllergies}
+        />
 
         <Text style={styles.inputLabel}>Condiciones Médicas Preexistentes</Text>
-        <TextInput style={styles.input} placeholder="Ej. Asma, Diabetes, Hipertensión" placeholderTextColor="#64748B" />
+        <TextInput 
+          style={styles.input} 
+          placeholder="Ej. Asma, Diabetes, Hipertensión" 
+          placeholderTextColor="#64748B"
+          value={conditions}
+          onChangeText={setConditions}
+        />
 
         <Text style={styles.inputLabel}>Medicamentos Actuales</Text>
-        <TextInput style={styles.input} placeholder="Ej. Insulina, Losartán" placeholderTextColor="#64748B" />
+        <TextInput 
+          style={styles.input} 
+          placeholder="Ej. Insulina, Losartán" 
+          placeholderTextColor="#64748B"
+          value={medications}
+          onChangeText={setMedications}
+        />
 
-        <TouchableOpacity style={styles.saveButton} onPress={onBack}>
+        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
           <Text style={styles.saveButtonText}>Guardar Datos</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      {/* --- MODAL DE TIPO DE SANGRE --- */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Tipo de Sangre</Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Feather name="x" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.bloodGrid}>
+              {bloodTypes.map((type) => (
+                <TouchableOpacity
+                  key={type}
+                  style={[styles.bloodPill, bloodType === type && styles.bloodPillActive]}
+                  onPress={() => {
+                    setBloodType(type);
+                    setModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.bloodPillText, bloodType === type && styles.bloodPillTextActive]}>
+                    {type}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
@@ -122,6 +228,47 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     outlineStyle: 'none',
   },
+  selectorInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 20,
+  },
+  selectorText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+  },
+  placeholderText: {
+    color: '#64748B',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 20,
+  },
+  switchLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  switchLabel: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '500',
+  },
   saveButton: {
     backgroundColor: '#0095FF',
     borderRadius: 12,
@@ -133,5 +280,60 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  /* --- ESTILOS DEL MODAL --- */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end', // Aparece desde abajo
+  },
+  modalContainer: {
+    backgroundColor: '#0B0F17',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#1E293B',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  bloodGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingBottom: 20,
+  },
+  bloodPill: {
+    width: '22%', // 4 columnas
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  bloodPillActive: {
+    borderColor: '#EF4444',
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+  },
+  bloodPillText: {
+    color: '#94A3B8',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  bloodPillTextActive: {
+    color: '#EF4444',
   },
 });
