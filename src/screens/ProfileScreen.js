@@ -18,6 +18,9 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState(false);
 
+  // NUEVO ESTADO: Tipo de documento por defecto
+  const [docType, setDocType] = useState('CC');
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0F17" />
@@ -101,7 +104,7 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
             </View>
           </ScrollView>
         ) : (
-          // --- VISTA 1.B: FORMULARIO DE REGISTRO ---
+          // --- VISTA 1.B: FORMULARIO DE REGISTRO (ACTUALIZADO CON TIPO DE DOC) ---
           <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
             <View style={styles.authLogoContainer}>
               <MaterialIcons name="person-add-alt-1" size={56} color="#0095FF" style={{ marginBottom: 12 }} />
@@ -116,6 +119,51 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
               placeholder="Ej. Juan Pérez"
               placeholderTextColor="#64748B"
             />
+
+            {/* NUEVO: SELECTOR DE TIPO DE DOCUMENTO */}
+            <Text style={styles.inputLabel}>Tipo de Documento</Text>
+            <View style={styles.docTypeContainer}>
+              {['CC', 'TI', 'CE', 'PEP'].map((type) => (
+                <TouchableOpacity
+                  key={type}
+                  style={[styles.docTypeBtn, docType === type && styles.docTypeBtnActive]}
+                  onPress={() => setDocType(type)}
+                >
+                  <Text style={[styles.docTypeText, docType === type && styles.docTypeTextActive]}>
+                    {type}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.inputLabel}>Número de Documento</Text>
+            <TextInput
+              style={styles.authInput}
+              placeholder="Ej. 1000222333"
+              placeholderTextColor="#64748B"
+              keyboardType="numeric"
+            />
+
+            <View style={styles.rowInputs}>
+              <View style={styles.halfInputContainer}>
+                <Text style={styles.inputLabel}>F. Nacimiento</Text>
+                <TextInput
+                  style={styles.authInput}
+                  placeholder="DD/MM/AAAA"
+                  placeholderTextColor="#64748B"
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={styles.halfInputContainer}>
+                <Text style={styles.inputLabel}>F. Expedición</Text>
+                <TextInput
+                  style={styles.authInput}
+                  placeholder="DD/MM/AAAA"
+                  placeholderTextColor="#64748B"
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
 
             <Text style={styles.inputLabel}>Nombre de Usuario</Text>
             <TextInput
@@ -534,6 +582,42 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 24,
     outlineStyle: 'none',
+  },
+  rowInputs: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  halfInputContainer: {
+    flex: 1,
+  },
+  /* ESTILOS NUEVOS PARA EL SELECTOR DE DOCUMENTO */
+  docTypeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 24,
+    gap: 8,
+  },
+  docTypeBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 8,
+    backgroundColor: '#0F141C',
+    alignItems: 'center',
+  },
+  docTypeBtnActive: {
+    borderColor: '#0095FF',
+    backgroundColor: 'rgba(0, 149, 255, 0.15)',
+  },
+  docTypeText: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  docTypeTextActive: {
+    color: '#0095FF',
   },
   authButton: {
     backgroundColor: '#2A2A2A',

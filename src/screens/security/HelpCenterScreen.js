@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -11,6 +11,76 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons } from '@expo/vector-icons';
 
+// 1. Aquí definimos los datos con las respuestas reales
+const faqData = [
+  {
+    id: '1',
+    question: '¿Cómo reportar un incidente en el mapa?',
+    answer: 'Ve a la pantalla principal del mapa, presiona el botón de Alertas (el icono de triángulo) en el menú inferior, selecciona la categoría del peligro, añade una descripción si lo deseas y presiona publicar. Tu reporte aparecerá al instante.',
+    icon: 'map-pin',
+    iconColor: '#0095FF',
+    bgColor: 'rgba(0, 149, 255, 0.15)',
+  },
+  {
+    id: '2',
+    question: '¿Quién recibe mis alertas SOS?',
+    answer: 'Tus alertas se envían a los contactos que hayas registrado en tu "Red de Confianza". Si usas el botón de "Líneas Oficiales", la aplicación te conectará directamente con el 123 de Bogotá.',
+    icon: 'phone-call',
+    iconColor: '#EF4444',
+    bgColor: 'rgba(239, 68, 68, 0.15)',
+  },
+  {
+    id: '3',
+    question: '¿Cómo funciona el Modo Anónimo?',
+    answer: 'Al activar el Modo Anónimo en Ajustes, tu nombre e información de perfil se ocultan al hacer un reporte. Los demás usuarios verán la alerta en el mapa, pero aparecerá publicada por un "Usuario Anónimo".',
+    icon: 'eye-off',
+    iconColor: '#22C55E',
+    bgColor: 'rgba(34, 197, 94, 0.15)',
+  },
+  {
+    id: '4',
+    question: '¿Qué es el asistente Aegis (IA)?',
+    answer: 'Aegis es la Inteligencia Artificial de SecureMapp. Está entrenada para ayudarte a analizar zonas de riesgo, recomendarte rutas seguras para llegar a tu destino y responder cualquier duda sobre tu seguridad ciudadana.',
+    icon: 'cpu',
+    iconColor: '#F59E0B',
+    bgColor: 'rgba(245, 158, 11, 0.15)',
+  }
+];
+
+// 2. Sub-componente para hacer que cada pregunta se pueda abrir y cerrar
+const FaqItem = ({ item, isLast }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <View>
+      <TouchableOpacity 
+        style={styles.faqRow} 
+        onPress={() => setExpanded(!expanded)} 
+        activeOpacity={0.7}
+      >
+        <View style={styles.faqIconText}>
+          <View style={[styles.iconBox, { backgroundColor: item.bgColor }]}>
+            <Feather name={item.icon} size={18} color={item.iconColor} />
+          </View>
+          <Text style={styles.faqText}>{item.question}</Text>
+        </View>
+        <Feather name={expanded ? "chevron-up" : "chevron-down"} size={20} color="#64748B" />
+      </TouchableOpacity>
+
+      {/* Si está expandido, mostramos la respuesta */}
+      {expanded && (
+        <View style={styles.answerContainer}>
+          <Text style={styles.answerText}>{item.answer}</Text>
+        </View>
+      )}
+
+      {/* Línea divisoria */}
+      {!isLast && <View style={styles.divider} />}
+    </View>
+  );
+};
+
+// 3. Pantalla Principal
 export default function HelpCenterScreen({ onBack }) {
   return (
     <View style={styles.container}>
@@ -41,52 +111,15 @@ export default function HelpCenterScreen({ onBack }) {
 
         <Text style={styles.sectionTitle}>Preguntas Frecuentes</Text>
 
-        {/* --- LISTA DE PREGUNTAS (FAQ) --- */}
+        {/* --- LISTA DE PREGUNTAS CON RESPUESTAS --- */}
         <View style={styles.faqCard}>
-          
-          <TouchableOpacity style={styles.faqRow}>
-            <View style={styles.faqIconText}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(0, 149, 255, 0.15)' }]}>
-                <Feather name="map-pin" size={18} color="#0095FF" />
-              </View>
-              <Text style={styles.faqText}>¿Cómo reportar un incidente en el mapa?</Text>
-            </View>
-            <Feather name="chevron-down" size={20} color="#64748B" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-
-          <TouchableOpacity style={styles.faqRow}>
-            <View style={styles.faqIconText}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-                <Feather name="phone-call" size={18} color="#EF4444" />
-              </View>
-              <Text style={styles.faqText}>¿Quién recibe mis alertas SOS?</Text>
-            </View>
-            <Feather name="chevron-down" size={20} color="#64748B" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-
-          <TouchableOpacity style={styles.faqRow}>
-            <View style={styles.faqIconText}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(34, 197, 94, 0.15)' }]}>
-                <Feather name="eye-off" size={18} color="#22C55E" />
-              </View>
-              <Text style={styles.faqText}>¿Cómo funciona el Modo Anónimo?</Text>
-            </View>
-            <Feather name="chevron-down" size={20} color="#64748B" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-
-          <TouchableOpacity style={styles.faqRow}>
-            <View style={styles.faqIconText}>
-              <View style={[styles.iconBox, { backgroundColor: 'rgba(245, 158, 11, 0.15)' }]}>
-                <Feather name="cpu" size={18} color="#F59E0B" />
-              </View>
-              <Text style={styles.faqText}>¿Qué es el asistente Aegis (IA)?</Text>
-            </View>
-            <Feather name="chevron-down" size={20} color="#64748B" />
-          </TouchableOpacity>
-
+          {faqData.map((item, index) => (
+            <FaqItem 
+              key={item.id} 
+              item={item} 
+              isLast={index === faqData.length - 1} 
+            />
+          ))}
         </View>
 
         {/* --- CONTACTO SOPORTE --- */}
@@ -197,10 +230,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     flexShrink: 1,
   },
+  answerContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    paddingLeft: 64, 
+  },
+  answerText: {
+    color: '#94A3B8',
+    fontSize: 13,
+    lineHeight: 20,
+  },
   divider: {
     height: 1,
     backgroundColor: '#1E293B',
-    marginLeft: 60,
+    marginLeft: 64,
   },
   supportButton: {
     flexDirection: 'row',
@@ -225,4 +268,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-});
+}); 
