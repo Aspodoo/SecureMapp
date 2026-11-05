@@ -7,7 +7,7 @@ import ReportScreen from './src/screens/ReportScreen';
 import ChatAIScreen from './src/screens/ChatAIScreen'; 
 import ProfileScreen from './src/screens/ProfileScreen'; 
 import MedicalScreen from './src/screens/security/MedicalScreen'; 
-import SOSScreen from './src/screens/security/SOSScreen'; 
+// Eliminamos SOSScreen de las importaciones
 import SettingsScreen from './src/screens/security/SettingsScreen'; 
 import ChangePasswordScreen from './src/screens/security/ChangePasswordScreen';
 import HelpCenterScreen from './src/screens/security/HelpCenterScreen'; 
@@ -15,6 +15,9 @@ import TermsConditionsScreen from './src/screens/security/TermsConditionsScreen'
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('map');
+  
+  // ESTADO GLOBAL: Controla el inicio de sesión para que no se pierda al cambiar de pantalla
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -42,6 +45,8 @@ export default function App() {
         <ProfileScreen
           onBack={() => setCurrentTab('map')}
           onNavigateTab={(tab) => setCurrentTab(tab)}
+          isLoggedIn={isLoggedIn} // Pasamos el estado
+          setIsLoggedIn={setIsLoggedIn} // Pasamos la función para actualizarlo
         />
       )}
 
@@ -51,11 +56,7 @@ export default function App() {
         />
       )}
 
-      {currentTab === 'sos_contacts' && (
-        <SOSScreen
-          onBack={() => setCurrentTab('profile')}
-        />
-      )}
+      {/* Se eliminó la ruta condicional de sos_contacts */}
 
       {currentTab === 'settings' && (
         <SettingsScreen

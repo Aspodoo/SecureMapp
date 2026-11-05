@@ -12,13 +12,11 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons, Ionicons, FontAwesome } from '@expo/vector-icons';
 
-export default function ProfileScreen({ onBack, onNavigateTab }) {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+// AHORA RECIBE isLoggedIn y setIsLoggedIn COMO PROPIEDADES (PROPS)
+export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIsLoggedIn }) {
   const [authMode, setAuthMode] = useState('login'); 
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState(false);
-
-  // NUEVO ESTADO: Tipo de documento por defecto
   const [docType, setDocType] = useState('CC');
 
   return (
@@ -104,7 +102,7 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
             </View>
           </ScrollView>
         ) : (
-          // --- VISTA 1.B: FORMULARIO DE REGISTRO (ACTUALIZADO CON TIPO DE DOC) ---
+          // --- VISTA 1.B: FORMULARIO DE REGISTRO ---
           <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
             <View style={styles.authLogoContainer}>
               <MaterialIcons name="person-add-alt-1" size={56} color="#0095FF" style={{ marginBottom: 12 }} />
@@ -120,7 +118,6 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
               placeholderTextColor="#64748B"
             />
 
-            {/* NUEVO: SELECTOR DE TIPO DE DOCUMENTO */}
             <Text style={styles.inputLabel}>Tipo de Documento</Text>
             <View style={styles.docTypeContainer}>
               {['CC', 'TI', 'CE', 'PEP'].map((type) => (
@@ -282,24 +279,6 @@ export default function ProfileScreen({ onBack, onNavigateTab }) {
                   thumbColor="#FFFFFF"
                 />
               </View>
-
-              <View style={styles.menuDivider} />
-
-              <TouchableOpacity 
-                style={styles.menuRow}
-                onPress={() => onNavigateTab('sos_contacts')}
-              >
-                <View style={styles.menuIconText}>
-                  <View style={[styles.iconBox, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
-                    <Feather name="phone-call" size={18} color="#EF4444" />
-                  </View>
-                  <View>
-                    <Text style={styles.menuTitle}>Contactos SOS</Text>
-                    <Text style={styles.menuSub}>Avisar en caso de emergencia</Text>
-                  </View>
-                </View>
-                <Feather name="chevron-right" size={20} color="#64748B" />
-              </TouchableOpacity>
 
               <View style={styles.menuDivider} />
 
@@ -591,7 +570,6 @@ const styles = StyleSheet.create({
   halfInputContainer: {
     flex: 1,
   },
-  /* ESTILOS NUEVOS PARA EL SELECTOR DE DOCUMENTO */
   docTypeContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
