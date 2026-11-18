@@ -9,15 +9,131 @@ import {
   StatusBar,
   ScrollView,
   Switch,
+  Modal,
 } from 'react-native';
 import { Feather, MaterialIcons, Ionicons, FontAwesome } from '@expo/vector-icons';
 
-// AHORA RECIBE isLoggedIn y setIsLoggedIn COMO PROPIEDADES (PROPS)
 export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIsLoggedIn }) {
   const [authMode, setAuthMode] = useState('login'); 
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // --- ESTADOS DE LOGIN ---
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+
+  // --- ESTADOS DE REGISTRO ---
+  const [fullName, setFullName] = useState('');
   const [docType, setDocType] = useState('CC');
+  const [docNumber, setDocNumber] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [expDate, setExpDate] = useState('');
+  const [username, setUsername] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  // --- ESTADOS DEL PERFIL ACTIVO ---
+  const [profileName, setProfileName] = useState('Usuario SecureMapp');
+  const [profileUsername, setProfileUsername] = useState('usuario_bogota');
+  const [profileEmail, setProfileEmail] = useState('usuario@ejemplo.com');
+  const [profilePhone, setProfilePhone] = useState('300 000 0000');
+
+  // --- ESTADOS DEL MODAL DE EDITAR PERFIL ---
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [tempName, setTempName] = useState('');
+  const [tempUsername, setTempUsername] = useState('');
+  const [tempEmail, setTempEmail] = useState('');
+  const [tempPhone, setTempPhone] = useState('');
+
+  const switchAuthMode = (mode) => {
+    setErrorMsg('');
+    setAuthMode(mode);
+  };
+
+  const handleLogin = () => {
+    setErrorMsg('');
+    if (!loginEmail.trim() || !loginPassword.trim()) {
+      setErrorMsg('Por favor ingresa tu correo y contraseña.');
+      return;
+    }
+
+    console.log('Login payload:', { email: loginEmail, password: loginPassword });
+    setProfileEmail(loginEmail);
+    setIsLoggedIn(true);
+  };
+
+  const handleRegister = () => {
+    setErrorMsg('');
+    if (
+      !fullName.trim() ||
+      !docNumber.trim() ||
+      !birthDate.trim() ||
+      !expDate.trim() ||
+      !username.trim() ||
+      !regEmail.trim() ||
+      !regPassword.trim()
+    ) {
+      setErrorMsg('Todos los campos son obligatorios.');
+      return;
+    }
+
+    if (regPassword.length < 8) {
+      setErrorMsg('La contraseña debe tener mínimo 8 caracteres.');
+      return;
+    }
+
+    if (regPassword !== confirmPassword) {
+      setErrorMsg('Las contraseñas no coinciden.');
+      return;
+    }
+
+    console.log('Register payload:', {
+      fullName,
+      docType,
+      docNumber,
+      birthDate,
+      expDate,
+      username,
+      email: regEmail,
+      password: regPassword,
+    });
+
+    // Cargamos los datos recién registrados al perfil
+    setProfileName(fullName);
+    setProfileUsername(username);
+    setProfileEmail(regEmail);
+    setIsLoggedIn(true);
+  };
+
+  // Abrir modal cargando los datos actuales
+  const openEditModal = () => {
+    setTempName(profileName);
+    setTempUsername(profileUsername);
+    setTempEmail(profileEmail);
+    setTempPhone(profilePhone);
+    setEditModalVisible(true);
+  };
+
+  // Guardar cambios del perfil
+  const handleSaveProfile = () => {
+    if (!tempName.trim() || !tempUsername.trim()) return;
+
+    setProfileName(tempName.trim());
+    setProfileUsername(tempUsername.trim());
+    setProfileEmail(tempEmail.trim());
+    setProfilePhone(tempPhone.trim());
+
+    console.log('Perfil actualizado (listo para Backend):', {
+      fullName: tempName.trim(),
+      username: tempUsername.trim(),
+      email: tempEmail.trim(),
+      phone: tempPhone.trim(),
+    });
+
+    setEditModalVisible(false);
+  };
 
   return (
     <View style={styles.container}>
@@ -54,6 +170,13 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               </Text>
             </View>
 
+            {errorMsg ? (
+              <View style={styles.errorBox}>
+                <Feather name="alert-circle" size={16} color="#EF4444" />
+                <Text style={styles.errorText}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
             <Text style={styles.inputLabel}>Correo Electrónico</Text>
             <TextInput
               style={styles.authInput}
@@ -61,6 +184,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholderTextColor="#64748B"
               keyboardType="email-address"
               autoCapitalize="none"
+              value={loginEmail}
+              onChangeText={setLoginEmail}
             />
 
             <Text style={styles.inputLabel}>Contraseña</Text>
@@ -69,9 +194,11 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholder="••••••••"
               placeholderTextColor="#64748B"
               secureTextEntry={true}
+              value={loginPassword}
+              onChangeText={setLoginPassword}
             />
 
-            <TouchableOpacity style={styles.authButton} onPress={() => setIsLoggedIn(true)}>
+            <TouchableOpacity style={styles.authButton} onPress={handleLogin}>
               <Text style={styles.authButtonText}>Iniciar Sesión</Text>
             </TouchableOpacity>
 
@@ -96,7 +223,7 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
 
             <View style={styles.toggleAuthContainer}>
               <Text style={styles.toggleAuthPrompt}>¿No tienes cuenta?</Text>
-              <TouchableOpacity onPress={() => setAuthMode('register')}>
+              <TouchableOpacity onPress={() => switchAuthMode('register')}>
                 <Text style={styles.toggleAuthLink}>Registrarse</Text>
               </TouchableOpacity>
             </View>
@@ -111,11 +238,20 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               </Text>
             </View>
 
+            {errorMsg ? (
+              <View style={styles.errorBox}>
+                <Feather name="alert-circle" size={16} color="#EF4444" />
+                <Text style={styles.errorText}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
             <Text style={styles.inputLabel}>Nombre Completo</Text>
             <TextInput
               style={styles.authInput}
               placeholder="Ej. Juan Pérez"
               placeholderTextColor="#64748B"
+              value={fullName}
+              onChangeText={setFullName}
             />
 
             <Text style={styles.inputLabel}>Tipo de Documento</Text>
@@ -139,6 +275,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholder="Ej. 1000222333"
               placeholderTextColor="#64748B"
               keyboardType="numeric"
+              value={docNumber}
+              onChangeText={setDocNumber}
             />
 
             <View style={styles.rowInputs}>
@@ -149,6 +287,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
                   placeholder="DD/MM/AAAA"
                   placeholderTextColor="#64748B"
                   keyboardType="numeric"
+                  value={birthDate}
+                  onChangeText={setBirthDate}
                 />
               </View>
               <View style={styles.halfInputContainer}>
@@ -158,6 +298,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
                   placeholder="DD/MM/AAAA"
                   placeholderTextColor="#64748B"
                   keyboardType="numeric"
+                  value={expDate}
+                  onChangeText={setExpDate}
                 />
               </View>
             </View>
@@ -168,6 +310,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholder="Ej. juanperez99"
               placeholderTextColor="#64748B"
               autoCapitalize="none"
+              value={username}
+              onChangeText={setUsername}
             />
 
             <Text style={styles.inputLabel}>Correo Electrónico</Text>
@@ -177,6 +321,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholderTextColor="#64748B"
               keyboardType="email-address"
               autoCapitalize="none"
+              value={regEmail}
+              onChangeText={setRegEmail}
             />
 
             <Text style={styles.inputLabel}>Contraseña</Text>
@@ -185,6 +331,8 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholder="Mínimo 8 caracteres"
               placeholderTextColor="#64748B"
               secureTextEntry={true}
+              value={regPassword}
+              onChangeText={setRegPassword}
             />
 
             <Text style={styles.inputLabel}>Confirmar Contraseña</Text>
@@ -193,15 +341,17 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               placeholder="Repite tu contraseña"
               placeholderTextColor="#64748B"
               secureTextEntry={true}
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
             />
 
-            <TouchableOpacity style={styles.authButton} onPress={() => setIsLoggedIn(true)}>
+            <TouchableOpacity style={styles.authButton} onPress={handleRegister}>
               <Text style={styles.authButtonText}>Registrarme</Text>
             </TouchableOpacity>
 
             <View style={[styles.toggleAuthContainer, { marginTop: 32 }]}>
               <Text style={styles.toggleAuthPrompt}>¿Ya tienes cuenta?</Text>
-              <TouchableOpacity onPress={() => setAuthMode('login')}>
+              <TouchableOpacity onPress={() => switchAuthMode('login')}>
                 <Text style={styles.toggleAuthLink}>Iniciar Sesión</Text>
               </TouchableOpacity>
             </View>
@@ -215,9 +365,15 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               <View style={styles.avatarCircle}>
                 <Feather name="user" size={64} color="#1E2634" />
               </View>
-              <TouchableOpacity style={styles.editBadge}>
+              <TouchableOpacity style={styles.editBadge} onPress={openEditModal}>
                 <Feather name="edit-2" size={14} color="#CBD5E1" />
               </TouchableOpacity>
+            </View>
+
+            {/* NOMBRE Y USUARIO VISIBLES */}
+            <View style={styles.profileIdentity}>
+              <Text style={styles.profileNameText}>{profileName}</Text>
+              <Text style={styles.profileUsernameText}>@{profileUsername}</Text>
             </View>
 
             <TouchableOpacity style={styles.settingsPill} onPress={() => onNavigateTab('settings')}>
@@ -312,6 +468,77 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
         </ScrollView>
       )}
 
+      {/* --- MODAL DE EDITAR PERFIL --- */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={editModalVisible}
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Editar Perfil</Text>
+              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+                <Feather name="x" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Botón de foto (listo para expo-image-picker) */}
+              <TouchableOpacity style={styles.changePhotoBtn} activeOpacity={0.7}>
+                <Feather name="camera" size={18} color="#0095FF" />
+                <Text style={styles.changePhotoText}>Cambiar foto de perfil</Text>
+              </TouchableOpacity>
+
+              <Text style={styles.modalLabel}>Nombre Completo</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={tempName}
+                onChangeText={setTempName}
+                placeholder="Tu nombre"
+                placeholderTextColor="#64748B"
+              />
+
+              <Text style={styles.modalLabel}>Nombre de Usuario</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={tempUsername}
+                onChangeText={setTempUsername}
+                placeholder="tu_usuario"
+                placeholderTextColor="#64748B"
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.modalLabel}>Correo Electrónico</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={tempEmail}
+                onChangeText={setTempEmail}
+                placeholder="usuario@ejemplo.com"
+                placeholderTextColor="#64748B"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.modalLabel}>Teléfono</Text>
+              <TextInput
+                style={styles.modalInput}
+                value={tempPhone}
+                onChangeText={setTempPhone}
+                placeholder="300 000 0000"
+                placeholderTextColor="#64748B"
+                keyboardType="phone-pad"
+              />
+
+              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveProfile}>
+                <Text style={styles.modalSaveText}>Guardar Cambios</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       {/* --- BARRA INFERIOR --- */}
       <View style={styles.bottomBarContainer}>
         <View style={styles.bottomBar}>
@@ -381,7 +608,7 @@ const styles = StyleSheet.create({
   avatarWrapper: {
     alignSelf: 'center',
     position: 'relative',
-    marginBottom: 44,
+    marginBottom: 16,
   },
   avatarCircle: {
     width: 140,
@@ -395,14 +622,29 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 4,
     right: 4,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#475569',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#0095FF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
     borderColor: '#070B11',
+  },
+  profileIdentity: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  profileNameText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  profileUsernameText: {
+    color: '#64748B',
+    fontSize: 14,
+    marginTop: 2,
   },
   settingsPill: {
     flexDirection: 'row',
@@ -538,13 +780,29 @@ const styles = StyleSheet.create({
   },
   authLogoContainer: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: 32,
   },
   authLogoText: {
     color: '#FFFFFF',
     fontSize: 32,
     fontWeight: 'bold',
     letterSpacing: 0.5,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+    borderWidth: 1,
+    borderColor: '#EF4444',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 20,
+    gap: 8,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 13,
+    flex: 1,
   },
   inputLabel: {
     color: '#CBD5E1',
@@ -663,6 +921,84 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   },
+  /* --- ESTILOS DEL MODAL EDITAR PERFIL --- */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: '#0B0F17',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    maxHeight: '85%',
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#1E293B',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  changePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 149, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(0, 149, 255, 0.3)',
+    borderStyle: 'dashed',
+    borderRadius: 12,
+    paddingVertical: 14,
+    marginBottom: 20,
+    gap: 8,
+  },
+  changePhotoText: {
+    color: '#0095FF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  modalLabel: {
+    color: '#94A3B8',
+    fontSize: 13,
+    marginBottom: 8,
+    fontWeight: '500',
+  },
+  modalInput: {
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    color: '#FFFFFF',
+    fontSize: 15,
+    marginBottom: 16,
+    outlineStyle: 'none',
+  },
+  modalSaveBtn: {
+    backgroundColor: '#0095FF',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  modalSaveText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  /* --- BARRA INFERIOR --- */
   bottomBarContainer: {
     position: 'absolute',
     bottom: 24,

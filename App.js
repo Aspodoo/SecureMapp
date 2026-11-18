@@ -59,10 +59,14 @@ export default function App() {
       {/* Se eliminó la ruta condicional de sos_contacts */}
 
       {currentTab === 'settings' && (
-        <SettingsScreen
-          onBack={() => setCurrentTab('profile')}
-          onNavigate={(tab) => setCurrentTab(tab)}
-        />
+       <SettingsScreen
+        onBack={() => setCurrentTab('profile')}
+        onNavigate={(tab) => setCurrentTab(tab)}
+        onDeleteAccount={() => {
+          setIsLoggedIn(false);
+          setCurrentTab('profile');
+         }}
+       />
       )}
 
       {currentTab === 'change_password' && (
