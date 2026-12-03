@@ -13,11 +13,25 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons, Ionicons, FontAwesome } from '@expo/vector-icons';
 
-export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIsLoggedIn }) {
-  const [authMode, setAuthMode] = useState('login'); 
+// Si pruebas en Web o emulador usa localhost.
+// Si pruebas en tu celular físico con Expo Go, cambia 'localhost' por tu IPv4 (ej. http://192.168.1.15:8000)
+const API_URL = 'http://localhost:8000';
+
+export default function ProfileScreen({
+  onBack,
+  onNavigateTab,
+  isLoggedIn,
+  setIsLoggedIn,
+  userId,
+  setUserId,
+  userData,
+  setUserData,
+}) {
+  const [authMode, setAuthMode] = useState('login');
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   // --- ESTADOS DE LOGIN ---
   const [loginEmail, setLoginEmail] = useState('');
@@ -34,11 +48,11 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // --- ESTADOS DEL PERFIL ACTIVO ---
-  const [profileName, setProfileName] = useState('Usuario SecureMapp');
-  const [profileUsername, setProfileUsername] = useState('usuario_bogota');
-  const [profileEmail, setProfileEmail] = useState('usuario@ejemplo.com');
-  const [profilePhone, setProfilePhone] = useState('300 000 0000');
+  // --- DATOS DEL PERFIL ACTIVO (Vienen desde App.js, blindados con ?.) ---
+  const profileName = userData?.fullName || 'Usuario SecureMapp';
+  const profileUsername = userData?.username || 'usuario_bogota';
+  const profileEmail = userData?.email || '';
+  const profilePhone = userData?.phone || '';
 
   // --- ESTADOS DEL MODAL DE EDITAR PERFIL ---
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -52,19 +66,50 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
     setAuthMode(mode);
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setErrorMsg('');
     if (!loginEmail.trim() || !loginPassword.trim()) {
       setErrorMsg('Por favor ingresa tu correo y contraseña.');
       return;
     }
 
-    console.log('Login payload:', { email: loginEmail, password: loginPassword });
-    setProfileEmail(loginEmail);
-    setIsLoggedIn(true);
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setErrorMsg(data.detail || 'Correo o contraseña incorrectos.');
+        return;
+      }
+
+      // Guardamos en el estado global de App.js
+      setUserId(data.user.id);
+      if (setUserData) {
+        setUserData({
+          fullName: data.user.fullName,
+          username: data.user.username,
+          email: data.user.email,
+          phone: data.user.phone || '',
+        });
+      }
+      setIsLoggedIn(true);
+    } catch (error) {
+      setErrorMsg('No se pudo conectar con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     setErrorMsg('');
     if (
       !fullName.trim() ||
@@ -89,22 +134,46 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
       return;
     }
 
-    console.log('Register payload:', {
-      fullName,
-      docType,
-      docNumber,
-      birthDate,
-      expDate,
-      username,
-      email: regEmail,
-      password: regPassword,
-    });
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          docType,
+          docNumber: docNumber.trim(),
+          birthDate: birthDate.trim(),
+          expDate: expDate.trim(),
+          username: username.trim(),
+          email: regEmail.trim(),
+          password: regPassword,
+        }),
+      });
 
-    // Cargamos los datos recién registrados al perfil
-    setProfileName(fullName);
-    setProfileUsername(username);
-    setProfileEmail(regEmail);
-    setIsLoggedIn(true);
+      const data = await response.json();
+
+      if (!response.ok) {
+        setErrorMsg(data.detail || 'Error al registrar usuario.');
+        return;
+      }
+
+      // Guardamos en el estado global de App.js
+      setUserId(data.user.id);
+      if (setUserData) {
+        setUserData({
+          fullName: data.user.fullName,
+          username: data.user.username,
+          email: data.user.email,
+          phone: '',
+        });
+      }
+      setIsLoggedIn(true);
+    } catch (error) {
+      setErrorMsg('No se pudo conectar con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Abrir modal cargando los datos actuales
@@ -116,23 +185,61 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
     setEditModalVisible(true);
   };
 
-  // Guardar cambios del perfil
-  const handleSaveProfile = () => {
+  // Guardar cambios del perfil en MySQL
+  const handleSaveProfile = async () => {
     if (!tempName.trim() || !tempUsername.trim()) return;
+    if (!userId) {
+      alert('No se encontró el ID de usuario. Vuelve a iniciar sesión.');
+      return;
+    }
 
-    setProfileName(tempName.trim());
-    setProfileUsername(tempUsername.trim());
-    setProfileEmail(tempEmail.trim());
-    setProfilePhone(tempPhone.trim());
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/profile/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: tempName.trim(),
+          username: tempUsername.trim(),
+          email: tempEmail.trim(),
+          phone: tempPhone.trim(),
+        }),
+      });
 
-    console.log('Perfil actualizado (listo para Backend):', {
-      fullName: tempName.trim(),
-      username: tempUsername.trim(),
-      email: tempEmail.trim(),
-      phone: tempPhone.trim(),
-    });
+      const data = await response.json();
 
-    setEditModalVisible(false);
+      if (!response.ok) {
+        alert(data.detail || 'No se pudo actualizar el perfil.');
+        return;
+      }
+
+      if (setUserData) {
+        setUserData({
+          fullName: data.user.fullName,
+          username: data.user.username,
+          email: data.user.email,
+          phone: data.user.phone,
+        });
+      }
+      setEditModalVisible(false);
+    } catch (error) {
+      alert('Error de conexión con el servidor.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setUserId(null);
+    if (setUserData) {
+      setUserData({
+        fullName: 'Usuario SecureMapp',
+        username: 'usuario_bogota',
+        email: '',
+        phone: '',
+      });
+    }
+    setIsLoggedIn(false);
   };
 
   return (
@@ -159,7 +266,6 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
 
       {/* --- LÓGICA CONDICIONAL: AUTENTICACIÓN vs PERFIL --- */}
       {!isLoggedIn ? (
-        
         authMode === 'login' ? (
           // --- VISTA 1.A: FORMULARIO DE INICIO DE SESIÓN ---
           <ScrollView contentContainerStyle={styles.authScroll} showsVerticalScrollIndicator={false}>
@@ -198,8 +304,14 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               onChangeText={setLoginPassword}
             />
 
-            <TouchableOpacity style={styles.authButton} onPress={handleLogin}>
-              <Text style={styles.authButtonText}>Iniciar Sesión</Text>
+            <TouchableOpacity
+              style={[styles.authButton, isLoading && { opacity: 0.6 }]}
+              onPress={handleLogin}
+              disabled={isLoading}
+            >
+              <Text style={styles.authButtonText}>
+                {isLoading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
+              </Text>
             </TouchableOpacity>
 
             <Text style={styles.dividerText}>______ o continúa con ______</Text>
@@ -345,8 +457,14 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
               onChangeText={setConfirmPassword}
             />
 
-            <TouchableOpacity style={styles.authButton} onPress={handleRegister}>
-              <Text style={styles.authButtonText}>Registrarme</Text>
+            <TouchableOpacity
+              style={[styles.authButton, isLoading && { opacity: 0.6 }]}
+              onPress={handleRegister}
+              disabled={isLoading}
+            >
+              <Text style={styles.authButtonText}>
+                {isLoading ? 'Creando cuenta...' : 'Registrarme'}
+              </Text>
             </TouchableOpacity>
 
             <View style={[styles.toggleAuthContainer, { marginTop: 32 }]}>
@@ -417,7 +535,6 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
             <Text style={styles.sectionTitle}>Centro de Seguridad</Text>
 
             <View style={styles.optionsMenu}>
-              
               <View style={styles.menuRow}>
                 <View style={styles.menuIconText}>
                   <View style={[styles.iconBox, { backgroundColor: 'rgba(0, 149, 255, 0.15)' }]}>
@@ -453,13 +570,12 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
                 </View>
                 <Feather name="chevron-right" size={20} color="#64748B" />
               </TouchableOpacity>
-
             </View>
           </View>
           
           <TouchableOpacity 
             style={[styles.authButton, { marginHorizontal: 20, marginTop: 32, backgroundColor: '#1E293B' }]} 
-            onPress={() => setIsLoggedIn(false)}
+            onPress={handleLogout}
           >
             <Text style={styles.authButtonText}>Cerrar Sesión</Text>
           </TouchableOpacity>
@@ -485,7 +601,6 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              {/* Botón de foto (listo para expo-image-picker) */}
               <TouchableOpacity style={styles.changePhotoBtn} activeOpacity={0.7}>
                 <Feather name="camera" size={18} color="#0095FF" />
                 <Text style={styles.changePhotoText}>Cambiar foto de perfil</Text>
@@ -531,8 +646,14 @@ export default function ProfileScreen({ onBack, onNavigateTab, isLoggedIn, setIs
                 keyboardType="phone-pad"
               />
 
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleSaveProfile}>
-                <Text style={styles.modalSaveText}>Guardar Cambios</Text>
+              <TouchableOpacity
+                style={[styles.modalSaveBtn, isLoading && { opacity: 0.6 }]}
+                onPress={handleSaveProfile}
+                disabled={isLoading}
+              >
+                <Text style={styles.modalSaveText}>
+                  {isLoading ? 'Guardando...' : 'Guardar Cambios'}
+                </Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -921,7 +1042,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   },
-  /* --- ESTILOS DEL MODAL EDITAR PERFIL --- */
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
@@ -998,7 +1118,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  /* --- BARRA INFERIOR --- */
   bottomBarContainer: {
     position: 'absolute',
     bottom: 24,

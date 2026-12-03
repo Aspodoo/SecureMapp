@@ -12,7 +12,9 @@ import {
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 
-export default function SettingsScreen({ onBack, onNavigate, onDeleteAccount }) {
+const API_URL = 'http://localhost:8000';
+
+export default function SettingsScreen({ onBack, onNavigate, onDeleteAccount, userId }) {
   const [pushNotifications, setPushNotifications] = useState(true);
   const [overrideSilence, setOverrideSilence] = useState(false);
   const [backgroundLocation, setBackgroundLocation] = useState(true);
@@ -20,12 +22,36 @@ export default function SettingsScreen({ onBack, onNavigate, onDeleteAccount }) 
 
   // Control del modal de doble confirmación: 0 = cerrado, 1 = aviso, 2 = confirmación final
   const [deleteStep, setDeleteStep] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleConfirmDelete = () => {
-    console.log('Cuenta eliminada definitivamente (listo para Backend)');
-    setDeleteStep(0);
-    if (onDeleteAccount) {
-      onDeleteAccount();
+  const handleConfirmDelete = async () => {
+    if (!userId) {
+      alert('No se encontró una sesión activa.');
+      setDeleteStep(0);
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`${API_URL}/api/users/${userId}`, {
+        method: 'DELETE',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.detail || 'No se pudo eliminar la cuenta.');
+        return;
+      }
+
+      setDeleteStep(0);
+      if (onDeleteAccount) {
+        onDeleteAccount();
+      }
+    } catch (error) {
+      alert('Error de conexión con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -166,7 +192,7 @@ export default function SettingsScreen({ onBack, onNavigate, onDeleteAccount }) 
         animationType="fade"
         transparent={true}
         visible={deleteStep > 0}
-        onRequestClose={() => setDeleteStep(0)}
+        onRequestClose={() => !isDeleting && setDeleteStep(0)}
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, deleteStep === 2 && styles.modalCardDanger]}>
@@ -211,15 +237,19 @@ export default function SettingsScreen({ onBack, onNavigate, onDeleteAccount }) 
                   <TouchableOpacity
                     style={styles.cancelBtn}
                     onPress={() => setDeleteStep(0)}
+                    disabled={isDeleting}
                   >
                     <Text style={styles.cancelBtnText}>Mejor no</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={styles.confirmDeleteBtn}
+                    style={[styles.confirmDeleteBtn, isDeleting && { opacity: 0.6 }]}
                     onPress={handleConfirmDelete}
+                    disabled={isDeleting}
                   >
-                    <Text style={styles.confirmDeleteText}>Sí, eliminar</Text>
+                    <Text style={styles.confirmDeleteText}>
+                      {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               </>

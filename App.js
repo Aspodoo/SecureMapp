@@ -7,7 +7,6 @@ import ReportScreen from './src/screens/ReportScreen';
 import ChatAIScreen from './src/screens/ChatAIScreen'; 
 import ProfileScreen from './src/screens/ProfileScreen'; 
 import MedicalScreen from './src/screens/security/MedicalScreen'; 
-// Eliminamos SOSScreen de las importaciones
 import SettingsScreen from './src/screens/security/SettingsScreen'; 
 import ChangePasswordScreen from './src/screens/security/ChangePasswordScreen';
 import HelpCenterScreen from './src/screens/security/HelpCenterScreen'; 
@@ -16,8 +15,15 @@ import TermsConditionsScreen from './src/screens/security/TermsConditionsScreen'
 export default function App() {
   const [currentTab, setCurrentTab] = useState('map');
   
-  // ESTADO GLOBAL: Controla el inicio de sesión para que no se pierda al cambiar de pantalla
+  // ESTADOS GLOBALES DE SESIÓN
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userId, setUserId] = useState(null);
+  const [userData, setUserData] = useState({
+    fullName: 'Usuario SecureMapp',
+    username: 'usuario_bogota',
+    email: '',
+    phone: '',
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,6 +37,7 @@ export default function App() {
         <ReportScreen
           onBack={() => setCurrentTab('map')}
           onNavigateTab={(tab) => setCurrentTab(tab)}
+          userId={userId}
         />
       )}
       
@@ -45,33 +52,39 @@ export default function App() {
         <ProfileScreen
           onBack={() => setCurrentTab('map')}
           onNavigateTab={(tab) => setCurrentTab(tab)}
-          isLoggedIn={isLoggedIn} // Pasamos el estado
-          setIsLoggedIn={setIsLoggedIn} // Pasamos la función para actualizarlo
+          isLoggedIn={isLoggedIn}
+          setIsLoggedIn={setIsLoggedIn}
+          userId={userId}
+          setUserId={setUserId}
+          userData={userData} 
+          setUserData={setUserData} 
         />
       )}
 
       {currentTab === 'medical_info' && (
         <MedicalScreen
           onBack={() => setCurrentTab('profile')}
+          userId={userId}
         />
       )}
 
-      {/* Se eliminó la ruta condicional de sos_contacts */}
-
       {currentTab === 'settings' && (
-       <SettingsScreen
-        onBack={() => setCurrentTab('profile')}
-        onNavigate={(tab) => setCurrentTab(tab)}
-        onDeleteAccount={() => {
-          setIsLoggedIn(false);
-          setCurrentTab('profile');
-         }}
-       />
+        <SettingsScreen
+          onBack={() => setCurrentTab('profile')}
+          onNavigate={(tab) => setCurrentTab(tab)}
+          userId={userId}
+          onDeleteAccount={() => {
+            setUserId(null);
+            setIsLoggedIn(false);
+            setCurrentTab('profile');
+          }}
+        />
       )}
 
       {currentTab === 'change_password' && (
         <ChangePasswordScreen
           onBack={() => setCurrentTab('settings')}
+          userId={userId}
         />
       )}
 

@@ -11,7 +11,9 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons } from '@expo/vector-icons';
 
-export default function ChangePasswordScreen({ onBack }) {
+const API_URL = 'http://localhost:8000';
+
+export default function ChangePasswordScreen({ onBack, userId }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -21,13 +23,19 @@ export default function ChangePasswordScreen({ onBack }) {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  // Feedback visual
+  // Feedback visual y carga
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleUpdatePassword = () => {
+  const handleUpdatePassword = async () => {
     setErrorMsg('');
     setSuccessMsg('');
+
+    if (!userId) {
+      setErrorMsg('No se encontró una sesión activa. Vuelve a iniciar sesión.');
+      return;
+    }
 
     if (!currentPassword.trim() || !newPassword.trim() || !confirmPassword.trim()) {
       setErrorMsg('Por favor completa todos los campos.');
@@ -49,17 +57,37 @@ export default function ChangePasswordScreen({ onBack }) {
       return;
     }
 
-    // Payload listo para enviar al Backend
-    console.log('Cambio de contraseña:', { currentPassword, newPassword });
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/change-password/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
 
-    setSuccessMsg('Contraseña actualizada correctamente.');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+      const data = await response.json();
 
-    setTimeout(() => {
-      onBack();
-    }, 1500);
+      if (!response.ok) {
+        setErrorMsg(data.detail || 'No se pudo actualizar la contraseña.');
+        return;
+      }
+
+      setSuccessMsg('Contraseña actualizada correctamente.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+
+      setTimeout(() => {
+        onBack();
+      }, 1500);
+    } catch (error) {
+      setErrorMsg('No se pudo conectar con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -145,11 +173,14 @@ export default function ChangePasswordScreen({ onBack }) {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity 
-          style={styles.saveButton} 
+        <TouchableOpacity
+          style={[styles.saveButton, isLoading && { opacity: 0.6 }]}
           onPress={handleUpdatePassword}
+          disabled={isLoading}
         >
-          <Text style={styles.saveButtonText}>Actualizar Contraseña</Text>
+          <Text style={styles.saveButtonText}>
+            {isLoading ? 'Actualizando...' : 'Actualizar Contraseña'}
+          </Text>
         </TouchableOpacity>
 
       </ScrollView>

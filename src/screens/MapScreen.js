@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons, Feather, MaterialIcons } from '@expo/vector-icons';
 
+const API_URL = 'http://localhost:8000';
+
 let MapView, Marker, PROVIDER_DEFAULT;
 if (Platform.OS !== 'web') {
   const Maps = require('react-native-maps');
@@ -22,15 +24,92 @@ if (Platform.OS !== 'web') {
 const BOGOTA_CENTER = {
   latitude: 4.6486,
   longitude: -74.0889,
-  latitudeDelta: 0.12,
-  longitudeDelta: 0.12,
+  latitudeDelta: 0.05,
+  longitudeDelta: 0.05,
+};
+
+const TYPE_COLORS = {
+  CAI: '#0095FF',
+  Hospitales: '#22C55E',
+  Bomberos: '#F97316',
+  'Defensa Civil': '#EAB308',
+  'Zonas Seguras': '#10B981',
 };
 
 export default function MapScreen({ onNavigateTab }) {
+  const mapRef = useRef(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [selectedFilters, setSelectedFilters] = useState(['CAI']); 
+  const [selectedFilters, setSelectedFilters] = useState(['CAI', 'Hospitales']);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // Función para agregar o quitar filtros del arreglo
+  // Ubicación real del usuario (arranca en Bogotá mientras responde el GPS)
+  const [userLocation, setUserLocation] = useState({
+    latitude: BOGOTA_CENTER.latitude,
+    longitude: BOGOTA_CENTER.longitude,
+  });
+  const [hasGps, setHasGps] = useState(false);
+  const [recenterTrigger, setRecenterTrigger] = useState(0);
+
+  // Datos reales desde MySQL
+  const [reports, setReports] = useState([]);
+  const [safetyPoints, setSafetyPoints] = useState([]);
+
+  // Función para pedir y enfocar tu ubicación actual
+  const locateUser = () => {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setUserLocation({ latitude, longitude });
+          setHasGps(true);
+          setRecenterTrigger((prev) => prev + 1);
+
+          if (Platform.OS !== 'web' && mapRef.current) {
+            mapRef.current.animateToRegion(
+              {
+                latitude,
+                longitude,
+                latitudeDelta: 0.015,
+                longitudeDelta: 0.015,
+              },
+              800
+            );
+          }
+        },
+        (error) => {
+          console.log('No se pudo obtener el GPS:', error.message);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
+    }
+  };
+
+  useEffect(() => {
+    locateUser();
+
+    const fetchMapData = async () => {
+      try {
+        const [reportsRes, pointsRes] = await Promise.all([
+          fetch(`${API_URL}/api/reports`),
+          fetch(`${API_URL}/api/safety-points`),
+        ]);
+
+        if (reportsRes.ok) {
+          const reportsData = await reportsRes.json();
+          setReports(reportsData);
+        }
+        if (pointsRes.ok) {
+          const pointsData = await pointsRes.json();
+          setSafetyPoints(pointsData);
+        }
+      } catch (error) {
+        console.log('Error cargando datos del mapa:', error);
+      }
+    };
+
+    fetchMapData();
+  }, []);
+
   const toggleFilter = (filter) => {
     if (selectedFilters.includes(filter)) {
       setSelectedFilters(selectedFilters.filter((item) => item !== filter));
@@ -38,6 +117,127 @@ export default function MapScreen({ onNavigateTab }) {
       setSelectedFilters([...selectedFilters, filter]);
     }
   };
+
+  // Filtrado por checkboxes y barra de búsqueda
+  const filteredPoints = useMemo(() => {
+    return safetyPoints.filter((p) => {
+      const matchesFilter = selectedFilters.includes(p.type);
+      const matchesSearch =
+        !searchQuery.trim() ||
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.type.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesFilter && matchesSearch;
+    });
+  }, [safetyPoints, selectedFilters, searchQuery]);
+
+  const filteredReports = useMemo(() => {
+    return reports.filter((r) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        r.category.toLowerCase().includes(q) ||
+        (r.description && r.description.toLowerCase().includes(q))
+      );
+    });
+  }, [reports, searchQuery]);
+
+  // HTML dinámico con Leaflet + OpenStreetMap en modo oscuro enfocado en tu ubicación
+  const leafletHtml = useMemo(() => {
+    const reportsJson = JSON.stringify(filteredReports);
+    const pointsJson = JSON.stringify(filteredPoints);
+    const colorsJson = JSON.stringify(TYPE_COLORS);
+    const zoomLevel = hasGps ? 15 : 12;
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <style>
+          html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #0B0F17; }
+          .leaflet-tile-pane { filter: invert(92%) hue-rotate(180deg) brightness(85%) contrast(105%); }
+          .leaflet-popup-content-wrapper { background: #0F141C; color: #FFFFFF; border: 1px solid #1E293B; border-radius: 10px; }
+          .leaflet-popup-tip { background: #0F141C; }
+        </style>
+      </head>
+      <body>
+        <div id="map"></div>
+        <script>
+          const userLat = ${userLocation.latitude};
+          const userLng = ${userLocation.longitude};
+          const map = L.map('map', { zoomControl: false }).setView([userLat, userLng], ${zoomLevel});
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+          }).addTo(map);
+
+          // Halo de ubicación del usuario
+          L.circle([userLat, userLng], {
+            radius: 120,
+            fillColor: '#0095FF',
+            color: '#0095FF',
+            weight: 1,
+            opacity: 0.4,
+            fillOpacity: 0.15
+          }).addTo(map);
+
+          // Marcador de usuario en su GPS real
+          L.circleMarker([userLat, userLng], {
+            radius: 9,
+            fillColor: '#0095FF',
+            color: '#FFFFFF',
+            weight: 3,
+            opacity: 1,
+            fillOpacity: 1
+          }).addTo(map).bindPopup('<b>Tu ubicación actual</b>');
+
+          const reports = ${reportsJson};
+          const points = ${pointsJson};
+          const typeColors = ${colorsJson};
+
+          // Pintar reportes reales (pines rojos)
+          reports.forEach(r => {
+            L.circleMarker([r.latitude, r.longitude], {
+              radius: 10,
+              fillColor: '#EF4444',
+              color: '#FCA5A5',
+              weight: 2,
+              opacity: 1,
+              fillOpacity: 0.85
+            }).addTo(map).bindPopup(
+              '<div style="font-family:sans-serif;min-width:150px;">' +
+                '<b style="color:#EF4444;text-transform:uppercase;">⚠ ' + r.category + '</b><br/>' +
+                '<span style="font-size:13px;">' + (r.description || 'Sin detalles') + '</span><br/>' +
+                '<small style="color:#94A3B8;">Por: ' + r.author + '</small>' +
+              '</div>'
+            );
+          });
+
+          // Pintar puntos de seguridad filtrados
+          points.forEach(p => {
+            const color = typeColors[p.type] || '#22C55E';
+            L.circleMarker([p.latitude, p.longitude], {
+              radius: 8,
+              fillColor: color,
+              color: '#FFFFFF',
+              weight: 2,
+              opacity: 1,
+              fillOpacity: 0.9
+            }).addTo(map).bindPopup(
+              '<div style="font-family:sans-serif;">' +
+                '<b style="color:' + color + ';">🛡 ' + p.type + '</b><br/>' +
+                '<span style="font-size:13px;">' + p.name + '</span>' +
+              '</div>'
+            );
+          });
+        </script>
+      </body>
+      </html>
+    `;
+  }, [filteredReports, filteredPoints, userLocation, hasGps, recenterTrigger]);
 
   return (
     <View style={styles.container}>
@@ -48,33 +248,50 @@ export default function MapScreen({ onNavigateTab }) {
         <View style={styles.webMapContainer}>
           <iframe
             title="Bogota Map"
-            src="https://www.openstreetmap.org/export/embed.html?bbox=-74.1450%2C4.5900%2C-74.0300%2C4.7100&layer=mapnik"
+            srcDoc={leafletHtml}
             style={styles.iframeMap}
           />
-          <View style={styles.darkOverlay} pointerEvents="none" />
-
-          {/* Marcador de usuario centrado */}
-          <View style={styles.userPulseWeb} pointerEvents="none">
-            <View style={styles.userDotBorder}>
-              <View style={styles.userDot} />
-            </View>
-          </View>
         </View>
       ) : (
         <MapView
+          ref={mapRef}
           style={styles.map}
           provider={PROVIDER_DEFAULT}
           initialRegion={BOGOTA_CENTER}
           customMapStyle={darkMapStyle}
         >
+          {/* Ubicación real del usuario */}
           <Marker
-            coordinate={{ latitude: 4.6486, longitude: -74.0889 }}
+            coordinate={userLocation}
             anchor={{ x: 0.5, y: 0.5 }}
+            title="Tu ubicación actual"
           >
             <View style={styles.userDotBorder}>
               <View style={styles.userDot} />
             </View>
           </Marker>
+
+          {/* Reportes reales */}
+          {filteredReports.map((r) => (
+            <Marker
+              key={`rep-${r.id}`}
+              coordinate={{ latitude: r.latitude, longitude: r.longitude }}
+              title={r.category.toUpperCase()}
+              description={`${r.description || 'Sin detalles'} (${r.author})`}
+              pinColor="#EF4444"
+            />
+          ))}
+
+          {/* Puntos de seguridad filtrados */}
+          {filteredPoints.map((p) => (
+            <Marker
+              key={`pt-${p.id}`}
+              coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+              title={p.name}
+              description={p.type}
+              pinColor={TYPE_COLORS[p.type] || '#22C55E'}
+            />
+          ))}
         </MapView>
       )}
 
@@ -82,7 +299,7 @@ export default function MapScreen({ onNavigateTab }) {
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.headerButton} onPress={() => setShowFilters(!showFilters)}>
-            <Feather name={showFilters ? "x" : "more-vertical"} size={26} color="#FFFFFF" />
+            <Feather name={showFilters ? 'x' : 'more-vertical'} size={26} color="#FFFFFF" />
           </TouchableOpacity>
 
           <View style={styles.logoContainer}>
@@ -98,6 +315,8 @@ export default function MapScreen({ onNavigateTab }) {
               placeholder="Buscar..."
               placeholderTextColor="#94A3B8"
               style={styles.searchInput}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
             />
           </View>
         </View>
@@ -105,16 +324,23 @@ export default function MapScreen({ onNavigateTab }) {
         {!showFilters && (
           <View style={styles.safeBadge}>
             <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" />
-            <Text style={styles.safeBadgeText}>Zona Segura</Text>
+            <Text style={styles.safeBadgeText}>
+              {filteredReports.length} alertas · {filteredPoints.length} puntos
+            </Text>
           </View>
         )}
       </SafeAreaView>
 
+      {/* --- BOTÓN FLOTANTE: ENFOCAR MI UBICACIÓN --- */}
+      <TouchableOpacity style={styles.locateButton} onPress={locateUser} activeOpacity={0.8}>
+        <MaterialIcons name="my-location" size={24} color="#0095FF" />
+      </TouchableOpacity>
+
       {/* --- MENÚ DESPLEGABLE DE LEYENDA Y FILTROS --- */}
       {showFilters && (
-        <TouchableOpacity 
-          style={styles.filtersOverlay} 
-          activeOpacity={1} 
+        <TouchableOpacity
+          style={styles.filtersOverlay}
+          activeOpacity={1}
           onPress={() => setShowFilters(false)}
         >
           <View style={styles.filtersContainer} onStartShouldSetResponder={() => true}>
@@ -148,8 +374,8 @@ export default function MapScreen({ onNavigateTab }) {
               {['CAI', 'Hospitales', 'Bomberos', 'Defensa Civil', 'Zonas Seguras'].map((item) => {
                 const isSelected = selectedFilters.includes(item);
                 return (
-                  <TouchableOpacity 
-                    key={item} 
+                  <TouchableOpacity
+                    key={item}
                     style={styles.radioRow}
                     onPress={() => toggleFilter(item)}
                     activeOpacity={0.7}
@@ -235,23 +461,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     border: 'none',
-    filter: 'invert(90%) hue-rotate(180deg) brightness(85%) contrast(110%)',
-  },
-  darkOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(11, 15, 23, 0.50)',
-  },
-  userPulseWeb: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: [{ translateX: -30 }, { translateY: -30 }],
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(0, 149, 255, 0.28)',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   userDotBorder: {
     width: 22,
@@ -338,6 +547,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: 'bold',
     fontSize: 13,
+  },
+  locateButton: {
+    position: 'absolute',
+    bottom: 104,
+    right: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#0F141C',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowOffset: { width: 0, height: 3 },
   },
   filtersOverlay: {
     ...StyleSheet.absoluteFillObject,

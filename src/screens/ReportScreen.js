@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
+const API_URL = 'http://localhost:8000';
+
 const CATEGORIES = [
   { id: 'robo', label: 'Robo', icon: 'robber', color: '#EF4444', bgColor: 'rgba(239, 68, 68, 0.15)' },
   { id: 'accidente', label: 'Accidente', icon: 'car-brake-alert', color: '#F59E0B', bgColor: 'rgba(245, 158, 11, 0.15)' },
@@ -21,15 +23,71 @@ const CATEGORIES = [
   { id: 'otro', label: 'Otro', icon: 'alert-circle', color: '#94A3B8', bgColor: 'rgba(148, 163, 184, 0.15)' },
 ];
 
-export default function ReportScreen({ onNavigateTab }) {
+export default function ReportScreen({ onNavigateTab, userId }) {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [description, setDescription] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handlePublish = () => {
+  // Coordenadas por defecto en Bogotá por si el navegador bloquea el GPS
+  const [coords, setCoords] = useState({ latitude: 4.6533, longitude: -74.0836 });
+  const [locationLabel, setLocationLabel] = useState('Bogotá, Colombia (GPS por defecto)');
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setCoords({ latitude, longitude });
+          setLocationLabel(`${latitude.toFixed(4)}, ${longitude.toFixed(4)} (GPS actual)`);
+        },
+        () => {
+          setLocationLabel('Bogotá, Colombia (Ubicación aproximada)');
+        }
+      );
+    }
+  }, []);
+
+  const handlePublish = async () => {
     if (!selectedCategory) return;
-    console.log({ category: selectedCategory, description, isAnonymous });
-    onNavigateTab('map'); // Regresa al mapa tras publicar
+
+    if (!userId) {
+      alert('Debes iniciar sesión en tu perfil antes de publicar un reporte.');
+      onNavigateTab('profile');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usuario_id: userId,
+          category: selectedCategory,
+          description: description.trim(),
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          isAnonymous,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.detail || 'No se pudo publicar el reporte.');
+        return;
+      }
+
+      alert('¡Reporte publicado con éxito!');
+      setSelectedCategory(null);
+      setDescription('');
+      onNavigateTab('map');
+    } catch (error) {
+      alert('Error de conexión con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -53,7 +111,7 @@ export default function ReportScreen({ onNavigateTab }) {
           </View>
           <View style={styles.locationTextContainer}>
             <Text style={styles.locationTitle}>Ubicación del reporte</Text>
-            <Text style={styles.locationSub}>Obteniendo GPS actual...</Text>
+            <Text style={styles.locationSub}>{locationLabel}</Text>
           </View>
           <TouchableOpacity>
             <Text style={styles.editLocationText}>Editar</Text>
@@ -126,11 +184,13 @@ export default function ReportScreen({ onNavigateTab }) {
 
         {/* --- BOTÓN PUBLICAR --- */}
         <TouchableOpacity 
-          style={[styles.publishButton, !selectedCategory && styles.publishButtonDisabled]}
+          style={[styles.publishButton, (!selectedCategory || isLoading) && styles.publishButtonDisabled]}
           onPress={handlePublish}
-          disabled={!selectedCategory}
+          disabled={!selectedCategory || isLoading}
         >
-          <Text style={styles.publishButtonText}>Publicar Alerta</Text>
+          <Text style={styles.publishButtonText}>
+            {isLoading ? 'Publicando...' : 'Publicar Alerta'}
+          </Text>
         </TouchableOpacity>
 
       </ScrollView>
@@ -188,7 +248,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 24,
-    paddingBottom: 120, // Espacio para la barra inferior
+    paddingBottom: 120,
   },
   locationCard: {
     flexDirection: 'row',

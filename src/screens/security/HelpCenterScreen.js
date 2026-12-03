@@ -8,11 +8,11 @@ import {
   StatusBar,
   ScrollView,
   TextInput,
-} from 'react-native';
+} from 'react-native';6
 import { Feather, MaterialIcons } from '@expo/vector-icons';
 
 // 1. Aquí definimos los datos con las respuestas reales
-const faqData = [
+const faqData = [ 
   {
     id: '1',
     question: '¿Cómo reportar un incidente en el mapa?',

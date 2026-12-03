@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import { Feather, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 
-export default function MedicalScreen({ onBack }) {
+const API_URL = 'http://localhost:8000';
+
+export default function MedicalScreen({ onBack, userId }) {
   // Estados funcionales para capturar la información
   const [eps, setEps] = useState('');
   const [bloodType, setBloodType] = useState('');
@@ -22,14 +24,68 @@ export default function MedicalScreen({ onBack }) {
   const [medications, setMedications] = useState('');
   const [isDonor, setIsDonor] = useState(false);
 
+  const [isLoading, setIsLoading] = useState(false);
+
   // Control del modal del tipo de sangre
   const [modalVisible, setModalVisible] = useState(false);
   const bloodTypes = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
 
-  const handleSave = () => {
-    // Aquí se enviaría a la base de datos en el futuro
-    console.log({ eps, bloodType, allergies, conditions, medications, isDonor });
-    onBack();
+  // Cargar datos médicos guardados al abrir la pantalla
+  useEffect(() => {
+    const fetchMedicalInfo = async () => {
+      if (!userId) return;
+      try {
+        const response = await fetch(`${API_URL}/api/medical/${userId}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        setEps(data.eps || '');
+        setBloodType(data.bloodType || '');
+        setIsDonor(Boolean(data.isDonor));
+        setAllergies(data.allergies || '');
+        setConditions(data.conditions || '');
+        setMedications(data.medications || '');
+      } catch (error) {
+        console.log('Error al cargar ficha médica:', error);
+      }
+    };
+
+    fetchMedicalInfo();
+  }, [userId]);
+
+  const handleSave = async () => {
+    if (!userId) {
+      alert('No se encontró una sesión activa. Vuelve a iniciar sesión.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/medical/${userId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eps: eps.trim(),
+          bloodType,
+          isDonor,
+          allergies: allergies.trim(),
+          conditions: conditions.trim(),
+          medications: medications.trim(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.detail || 'No se pudo guardar la ficha médica.');
+        return;
+      }
+
+      onBack();
+    } catch (error) {
+      alert('Error de conexión con el servidor. Verifica que FastAPI esté encendido.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -78,7 +134,7 @@ export default function MedicalScreen({ onBack }) {
           <Feather name="chevron-down" size={20} color="#64748B" />
         </TouchableOpacity>
 
-        {/* NUEVO: Donante de Órganos */}
+        {/* Donante de Órganos */}
         <View style={styles.switchRow}>
           <View style={styles.switchLabelContainer}>
             <FontAwesome5 name="hand-holding-heart" size={18} color="#EF4444" />
@@ -119,8 +175,14 @@ export default function MedicalScreen({ onBack }) {
           onChangeText={setMedications}
         />
 
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveButtonText}>Guardar Datos</Text>
+        <TouchableOpacity
+          style={[styles.saveButton, isLoading && { opacity: 0.6 }]}
+          onPress={handleSave}
+          disabled={isLoading}
+        >
+          <Text style={styles.saveButtonText}>
+            {isLoading ? 'Guardando...' : 'Guardar Datos'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -281,11 +343,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  /* --- ESTILOS DEL MODAL --- */
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'flex-end', // Aparece desde abajo
+    justifyContent: 'flex-end',
   },
   modalContainer: {
     backgroundColor: '#0B0F17',
@@ -316,7 +377,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   bloodPill: {
-    width: '22%', // 4 columnas
+    width: '22%',
     backgroundColor: '#0F141C',
     borderWidth: 1,
     borderColor: '#1E293B',
