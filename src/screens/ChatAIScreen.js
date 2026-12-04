@@ -10,44 +10,93 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 
-export default function ChatAIScreen({ onNavigateTab }) {
-  // Estado de mensajes (inicia con el saludo de Aegis)
+const API_URL = 'http://localhost:8000';
+
+const QUICK_PROMPTS = [
+  'Ruta segura de Plaza de Bolívar a Parque de la 93',
+  'Ruta segura de Corferias a Usaquén',
+  '¿Qué zonas rojas debo evitar en el centro?',
+];
+
+export default function ChatAIScreen({ onNavigateTab, onSelectRoute }) {
   const [messages, setMessages] = useState([
-    { 
-      id: '1', 
-      text: 'Hola, soy Aegis 🛡️. Tu asistente inteligente de seguridad en Bogotá. ¿En qué te puedo ayudar hoy?', 
-      sender: 'ai' 
-    }
+    {
+      id: '1',
+      text: 'Hola, soy Aegis 🛡️. Pídeme una ruta segura entre dos puntos de Bogotá (ej. "Ruta segura de Plaza de Bolívar a Parque de la 93") o consúltame por el estado de seguridad de cualquier sector.',
+      sender: 'ai',
+      routeResult: null,
+    },
   ]);
   const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const flatListRef = useRef(null);
 
-  // Función para enviar mensajes
-  const handleSend = () => {
-    if (inputText.trim() === '') return;
+  const sendMessage = async (customText) => {
+    const textToSend = (customText !== undefined ? customText : inputText).trim();
+    if (!textToSend || isLoading) return;
 
-    // 1. Agregamos el mensaje del usuario
-    const newUserMsg = { id: Date.now().toString(), text: inputText, sender: 'user' };
-    setMessages((prev) => [...prev, newUserMsg]);
-    setInputText('');
+    const newUserMsg = {
+      id: Date.now().toString(),
+      text: textToSend,
+      sender: 'user',
+      routeResult: null,
+    };
 
-    // 2. Simulamos la respuesta de la IA (1 segundo de retraso)
-    setTimeout(() => {
-      const aiResponse = { 
-        id: (Date.now() + 1).toString(), 
-        text: 'Aún estoy en entrenamiento en tu entorno de pruebas. Pronto me conectarán a tu backend con Gemini para darte reportes reales.', 
-        sender: 'ai' 
+    const updatedMessages = [...messages, newUserMsg];
+    setMessages(updatedMessages);
+    if (customText === undefined) setInputText('');
+    setIsLoading(true);
+
+    try {
+      const historyPayload = updatedMessages.slice(-8).map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text,
+      }));
+
+      const response = await fetch(`${API_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: textToSend,
+          history: historyPayload,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      const aiResponse = {
+        id: (Date.now() + 1).toString(),
+        text: data.reply || 'No recibí respuesta del motor de IA.',
+        sender: 'ai',
+        routeResult: data.route_result || null,
       };
       setMessages((prev) => [...prev, aiResponse]);
-    }, 1000);
+    } catch (error) {
+      const errorMsg = {
+        id: (Date.now() + 1).toString(),
+        text: 'No pude conectar con el servidor de Aegis en el puerto 8000. Verifica que uvicorn esté corriendo.',
+        sender: 'ai',
+        routeResult: null,
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  // Diseño individual de cada burbuja de chat
   const renderMessage = ({ item }) => {
     const isUser = item.sender === 'user';
+    const route = item.routeResult;
+
     return (
       <View style={[styles.messageWrapper, isUser ? styles.messageWrapperUser : styles.messageWrapperAI]}>
         {!isUser && (
@@ -55,8 +104,51 @@ export default function ChatAIScreen({ onNavigateTab }) {
             <MaterialIcons name="security" size={16} color="#0095FF" />
           </View>
         )}
-        <View style={[styles.messageBubble, isUser ? styles.userBubble : styles.aiBubble]}>
-          <Text style={[styles.messageText, isUser && styles.userMessageText]}>{item.text}</Text>
+        <View style={{ maxWidth: '80%' }}>
+          <View style={[styles.messageBubble, isUser ? styles.userBubble : styles.aiBubble]}>
+            <Text style={[styles.messageText, isUser && styles.userMessageText]}>{item.text}</Text>
+          </View>
+
+          {route && route.recommended && (
+            <View style={styles.routeCard}>
+              <View style={styles.routeCardHeader}>
+                <Ionicons name="shield-checkmark" size={18} color="#4ADE80" />
+                <Text style={styles.routeCardTitle}>
+                  {route.origin_name} → {route.destination_name}
+                </Text>
+              </View>
+
+              <View style={styles.routeMetricsRow}>
+                <View style={styles.metricBadge}>
+                  <Text style={styles.metricValue}>{route.recommended.safety_score}/100</Text>
+                  <Text style={styles.metricLabel}>Seguridad</Text>
+                </View>
+                <View style={styles.metricBadge}>
+                  <Text style={styles.metricValue}>{route.recommended.distance_km} km</Text>
+                  <Text style={styles.metricLabel}>Distancia</Text>
+                </View>
+                <View style={styles.metricBadge}>
+                  <Text style={styles.metricValue}>{route.recommended.estimated_walk_min} min</Text>
+                  <Text style={styles.metricLabel}>A pie</Text>
+                </View>
+              </View>
+
+              {route.recommended.avoided_red_zones && route.recommended.avoided_red_zones.length > 0 && (
+                <Text style={styles.avoidedText}>
+                  Evita zonas rojas: {route.recommended.avoided_red_zones.join(', ')}
+                </Text>
+              )}
+
+              <TouchableOpacity
+                style={styles.viewMapButton}
+                onPress={() => onSelectRoute && onSelectRoute(route)}
+                activeOpacity={0.85}
+              >
+                <Feather name="map-pin" size={16} color="#0B0F17" />
+                <Text style={styles.viewMapButtonText}>Ver ruta segura en el mapa</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </View>
     );
@@ -76,18 +168,18 @@ export default function ChatAIScreen({ onNavigateTab }) {
             <Text style={styles.headerTitle}>Aegis AI</Text>
             <View style={styles.statusRow}>
               <View style={styles.onlineDot} />
-              <Text style={styles.statusText}>En línea</Text>
+              <Text style={styles.statusText}>Conectado · Bogotá</Text>
             </View>
           </View>
         </View>
-        <TouchableOpacity style={styles.headerAction}>
-          <Feather name="more-vertical" size={24} color="#CBD5E1" />
+        <TouchableOpacity style={styles.headerAction} onPress={() => onNavigateTab('map')}>
+          <Feather name="map" size={22} color="#CBD5E1" />
         </TouchableOpacity>
       </View>
 
       {/* --- ZONA DE MENSAJES --- */}
-      <KeyboardAvoidingView 
-        style={styles.chatArea} 
+      <KeyboardAvoidingView
+        style={styles.chatArea}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <FlatList
@@ -100,20 +192,43 @@ export default function ChatAIScreen({ onNavigateTab }) {
           onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
         />
 
+        {isLoading && (
+          <View style={styles.typingRow}>
+            <ActivityIndicator size="small" color="#0095FF" />
+            <Text style={styles.typingText}>Aegis está analizando rutas y reportes...</Text>
+          </View>
+        )}
+
+        {/* --- SUGERENCIAS RÁPIDAS --- */}
+        <View style={styles.quickPromptsWrapper}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickPromptsContent}>
+            {QUICK_PROMPTS.map((prompt, idx) => (
+              <TouchableOpacity
+                key={idx}
+                style={styles.quickChip}
+                onPress={() => sendMessage(prompt)}
+                disabled={isLoading}
+              >
+                <Text style={styles.quickChipText}>{prompt}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
         {/* --- CAMPO DE TEXTO --- */}
         <View style={styles.inputContainer}>
           <TextInput
             style={styles.textInput}
-            placeholder="Pregúntale a Aegis..."
+            placeholder="Ej: Ruta segura de Chapinero a Usaquén..."
             placeholderTextColor="#64748B"
             value={inputText}
             onChangeText={setInputText}
             multiline
           />
-          <TouchableOpacity 
-            style={[styles.sendButton, inputText.trim() === '' && styles.sendButtonDisabled]} 
-            onPress={handleSend}
-            disabled={inputText.trim() === ''}
+          <TouchableOpacity
+            style={[styles.sendButton, (inputText.trim() === '' || isLoading) && styles.sendButtonDisabled]}
+            onPress={() => sendMessage()}
+            disabled={inputText.trim() === '' || isLoading}
           >
             <Feather name="send" size={18} color="#FFFFFF" />
           </TouchableOpacity>
@@ -131,7 +246,6 @@ export default function ChatAIScreen({ onNavigateTab }) {
             <Feather name="alert-triangle" size={22} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Tab Activa (Chat) */}
           <TouchableOpacity style={[styles.tabButton, styles.activeTabButton]}>
             <View style={styles.aiIconWrapper}>
               <Ionicons name="chatbubble-outline" size={24} color="#0B0F17" />
@@ -144,7 +258,6 @@ export default function ChatAIScreen({ onNavigateTab }) {
           </TouchableOpacity>
         </View>
       </View>
-
     </SafeAreaView>
   );
 }
@@ -203,16 +316,16 @@ const styles = StyleSheet.create({
   },
   chatArea: {
     flex: 1,
-    paddingBottom: 90, // Espacio para no chocar con la barra inferior
+    paddingBottom: 92,
   },
   messageList: {
     paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 24,
+    paddingTop: 20,
+    paddingBottom: 16,
   },
   messageWrapper: {
     flexDirection: 'row',
-    marginBottom: 20,
+    marginBottom: 18,
     alignItems: 'flex-end',
   },
   messageWrapperUser: {
@@ -231,7 +344,6 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   messageBubble: {
-    maxWidth: '75%',
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 20,
@@ -252,11 +364,101 @@ const styles = StyleSheet.create({
   userMessageText: {
     color: '#FFFFFF',
   },
+  routeCard: {
+    marginTop: 10,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 16,
+    padding: 14,
+    gap: 10,
+  },
+  routeCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  routeCardTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  routeMetricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  metricBadge: {
+    flex: 1,
+    backgroundColor: '#1E293B',
+    borderRadius: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  metricValue: {
+    color: '#38BDF8',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  metricLabel: {
+    color: '#94A3B8',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  avoidedText: {
+    color: '#4ADE80',
+    fontSize: 12,
+  },
+  viewMapButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#38BDF8',
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 8,
+  },
+  viewMapButtonText: {
+    color: '#0B0F17',
+    fontWeight: 'bold',
+    fontSize: 13,
+  },
+  typingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 22,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  typingText: {
+    color: '#94A3B8',
+    fontSize: 12,
+  },
+  quickPromptsWrapper: {
+    paddingVertical: 6,
+  },
+  quickPromptsContent: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  quickChip: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
+  },
+  quickChipText: {
+    color: '#CBD5E1',
+    fontSize: 12,
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 10,
     backgroundColor: '#0B0F17',
     borderTopWidth: 1,
     borderTopColor: '#1E293B',
@@ -287,7 +489,6 @@ const styles = StyleSheet.create({
   sendButtonDisabled: {
     backgroundColor: '#334155',
   },
-  /* --- ESTILOS BARRA INFERIOR --- */
   bottomBarContainer: {
     position: 'absolute',
     bottom: 24,

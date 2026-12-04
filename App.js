@@ -4,17 +4,17 @@ import { SafeAreaView, StyleSheet } from 'react-native';
 
 import MapScreen from './src/screens/MapScreen';
 import ReportScreen from './src/screens/ReportScreen';
-import ChatAIScreen from './src/screens/ChatAIScreen'; 
-import ProfileScreen from './src/screens/ProfileScreen'; 
-import MedicalScreen from './src/screens/security/MedicalScreen'; 
-import SettingsScreen from './src/screens/security/SettingsScreen'; 
+import ChatAIScreen from './src/screens/ChatAIScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import MedicalScreen from './src/screens/security/MedicalScreen';
+import SettingsScreen from './src/screens/security/SettingsScreen';
 import ChangePasswordScreen from './src/screens/security/ChangePasswordScreen';
-import HelpCenterScreen from './src/screens/security/HelpCenterScreen'; 
+import HelpCenterScreen from './src/screens/security/HelpCenterScreen';
 import TermsConditionsScreen from './src/screens/security/TermsConditionsScreen';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState('map');
-  
+
   // ESTADOS GLOBALES DE SESIÓN
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userId, setUserId] = useState(null);
@@ -25,14 +25,21 @@ export default function App() {
     phone: '',
   });
 
+  // RUTA SEGURA RECOMENDADA POR IA-AEGIS
+  const [activeRoute, setActiveRoute] = useState(null);
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
-      
+
       {currentTab === 'map' && (
-        <MapScreen onNavigateTab={(tab) => setCurrentTab(tab)} />
+        <MapScreen
+          onNavigateTab={(tab) => setCurrentTab(tab)}
+          activeRoute={activeRoute}
+          onClearRoute={() => setActiveRoute(null)}
+        />
       )}
-      
+
       {currentTab === 'alerts' && (
         <ReportScreen
           onBack={() => setCurrentTab('map')}
@@ -40,14 +47,18 @@ export default function App() {
           userId={userId}
         />
       )}
-      
+
       {currentTab === 'chat' && (
         <ChatAIScreen
           onBack={() => setCurrentTab('map')}
           onNavigateTab={(tab) => setCurrentTab(tab)}
+          onSelectRoute={(routeComparison) => {
+            setActiveRoute(routeComparison);
+            setCurrentTab('map');
+          }}
         />
       )}
-      
+
       {currentTab === 'profile' && (
         <ProfileScreen
           onBack={() => setCurrentTab('map')}
@@ -56,8 +67,8 @@ export default function App() {
           setIsLoggedIn={setIsLoggedIn}
           userId={userId}
           setUserId={setUserId}
-          userData={userData} 
-          setUserData={setUserData} 
+          userData={userData}
+          setUserData={setUserData}
         />
       )}
 
